@@ -207,6 +207,12 @@ describe('MouseInteractions', () => {
       // Center of cell (1,2): x = 10 + 50*(1+0.5) = 85, y = 10 + 50*(2+0.5) = 135
       expect(center).toEqual({ x: 85, y: 135 });
     });
+
+    test('should calculate correct top-left coordinates', async () => {
+      const point = await mouseInteractions['getCellPoint'](1, 2, 'topLeft');
+
+      expect(point).toEqual({ x: 60, y: 110 });
+    });
   });
 
   describe('clickCell()', () => {
@@ -216,6 +222,44 @@ describe('MouseInteractions', () => {
       await mouseInteractions.clickCell(1, 2);
 
       expect(mockPage.mouse.click).toHaveBeenCalledWith(85, 135);
+    });
+
+    test('should not click until awaited or a corner helper is called', () => {
+      mouseInteractions.clickCell(1, 2);
+
+      expect(mockPage.mouse.click).not.toHaveBeenCalled();
+    });
+
+    test('should click the top-left corner of a cell', async () => {
+      mockPage.mouse.click.mockResolvedValue(undefined);
+
+      await mouseInteractions.clickCell(1, 2).topLeft();
+
+      expect(mockPage.mouse.click).toHaveBeenCalledWith(60, 110);
+    });
+
+    test('should click the top-right corner of a cell', async () => {
+      mockPage.mouse.click.mockResolvedValue(undefined);
+
+      await mouseInteractions.clickCell(1, 2).topRight();
+
+      expect(mockPage.mouse.click).toHaveBeenCalledWith(110, 110);
+    });
+
+    test('should click the bottom-left corner of a cell', async () => {
+      mockPage.mouse.click.mockResolvedValue(undefined);
+
+      await mouseInteractions.clickCell(1, 2).bottomLeft();
+
+      expect(mockPage.mouse.click).toHaveBeenCalledWith(60, 160);
+    });
+
+    test('should click the bottom-right corner of a cell', async () => {
+      mockPage.mouse.click.mockResolvedValue(undefined);
+
+      await mouseInteractions.clickCell(1, 2).bottomRight();
+
+      expect(mockPage.mouse.click).toHaveBeenCalledWith(110, 160);
     });
   });
 

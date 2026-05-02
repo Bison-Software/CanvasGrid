@@ -100,9 +100,9 @@ export class CanvasGrid {
         return this;
     }
 
-    /** Clicks the center of a cell */
-    async clickCell(col: number, row: number) {
-        await this.mouseInteractions.clickCell(col, row);
+    /** Clicks a cell; awaiting the result clicks the center, or use a corner helper before awaiting */
+    clickCell(col: number, row: number) {
+        return this.mouseInteractions.clickCell(col, row);
     }
 
     /**

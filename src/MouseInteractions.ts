@@ -16,6 +16,14 @@
 import type { Page, Locator } from '@playwright/test';
 
 export type Grid = { cols: number; rows: number };
+export type CellAnchor = 'center' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
+
+export type CellClickAction = PromiseLike<void> & {
+    topLeft(): Promise<void>;
+    topRight(): Promise<void>;
+    bottomLeft(): Promise<void>;
+    bottomRight(): Promise<void>;
+};
 
 export class MouseInteractions {
     private page: Page;
@@ -30,19 +38,43 @@ export class MouseInteractions {
 
     /** Get the center coordinates of a grid cell in page pixels */
     private async getCellCenter(col: number, row: number): Promise<{ x: number; y: number }> {
+        return this.getCellPoint(col, row, 'center');
+    }
+
+    /** Get an anchor coordinate of a grid cell in page pixels */
+    private async getCellPoint(col: number, row: number, anchor: CellAnchor = 'center'): Promise<{ x: number; y: number }> {
         const box = await this.canvas.boundingBox();
         if (!box) throw new Error('no canvas bbox');
 
-        const x = box.x + (box.width / this.grid.cols) * (col + 0.5);
-        const y = box.y + (box.height / this.grid.rows) * (row + 0.5);
+        const anchorOffsets: Record<CellAnchor, { x: number; y: number }> = {
+            center: { x: 0.5, y: 0.5 },
+            topLeft: { x: 0, y: 0 },
+            topRight: { x: 1, y: 0 },
+            bottomLeft: { x: 0, y: 1 },
+            bottomRight: { x: 1, y: 1 }
+        };
+        const offset = anchorOffsets[anchor];
+
+        const x = box.x + (box.width / this.grid.cols) * (col + offset.x);
+        const y = box.y + (box.height / this.grid.rows) * (row + offset.y);
 
         return { x, y };
     }
 
-    /** Clicks the center of a cell */
-    async clickCell(col: number, row: number): Promise<void> {
-        const { x, y } = await this.getCellCenter(col, row);
+    private async clickCellAt(col: number, row: number, anchor: CellAnchor): Promise<void> {
+        const { x, y } = await this.getCellPoint(col, row, anchor);
         await this.page.mouse.click(x, y);
+    }
+
+    /** Clicks a cell; awaiting the result clicks the center, or use a corner helper before awaiting */
+    clickCell(col: number, row: number): CellClickAction {
+        return {
+            then: (onfulfilled, onrejected) => this.clickCellAt(col, row, 'center').then(onfulfilled, onrejected),
+            topLeft: () => this.clickCellAt(col, row, 'topLeft'),
+            topRight: () => this.clickCellAt(col, row, 'topRight'),
+            bottomLeft: () => this.clickCellAt(col, row, 'bottomLeft'),
+            bottomRight: () => this.clickCellAt(col, row, 'bottomRight')
+        };
     }
 
     /**
@@ -60,7 +92,7 @@ export class MouseInteractions {
             dwellTime = 50
         } = options || {};
 
-        const { x: targetX, y: targetY } = await this.getCellCenter(col, row);
+        const { x, y } = await this.getCellPoint(col, row);
 
         // Get current mouse position (use a more type-safe approach)
         const currentPosition = await this.page.evaluate(() => {
@@ -71,23 +103,23 @@ export class MouseInteractions {
         // Move to target position in steps for more realistic movement
         if (moveSteps > 1) {
             for (let i = 1; i <= moveSteps; i++) {
-                const stepX = currentPosition.x + ((targetX - currentPosition.x) * i / moveSteps);
-                const stepY = currentPosition.y + ((targetY - currentPosition.y) * i / moveSteps);
+                const stepX = currentPosition.x + ((x - currentPosition.x) * i / moveSteps);
+                const stepY = currentPosition.y + ((y - currentPosition.y) * i / moveSteps);
                 await this.page.mouse.move(stepX, stepY);
                 await this.page.waitForTimeout(10); // Brief pause between movements
             }
         }
 
         // Final move to exact target
-        await this.page.mouse.move(targetX, targetY);
+        await this.page.mouse.move(x, y);
 
         // Add tiny jitter movement to make hover more realistic for canvas
         if (jitterAmount > 0) {
             // Tiny movement can help trigger hover events in some canvas implementations
             await this.page.waitForTimeout(30);
-            await this.page.mouse.move(targetX + jitterAmount, targetY);
+            await this.page.mouse.move(x + jitterAmount, y);
             await this.page.waitForTimeout(20);
-            await this.page.mouse.move(targetX, targetY);
+            await this.page.mouse.move(x, y);
         }
 
         // Dwell time - remain hovering for a moment
@@ -98,25 +130,25 @@ export class MouseInteractions {
         // Store last mouse position in the page context for future hover operations
         await this.page.evaluate(([x, y]) => {
             (window as any)._canvasGridMousePos = { x, y };
-        }, [targetX, targetY]).catch(() => {}); // Ignore errors if this fails
+        }, [x, y]).catch(() => {}); // Ignore errors if this fails
     }
 
     /** Double-clicks the center of a cell */
     async doubleClickCell(col: number, row: number): Promise<void> {
-        const { x, y } = await this.getCellCenter(col, row);
+        const { x, y } = await this.getCellPoint(col, row);
         await this.page.mouse.dblclick(x, y);
     }
 
     /** Right-clicks the center of a cell */
     async rightClickCell(col: number, row: number): Promise<void> {
-        const { x, y } = await this.getCellCenter(col, row);
+        const { x, y } = await this.getCellPoint(col, row);
         await this.page.mouse.click(x, y, { button: 'right' });
     }
 
     /** Drags from one cell to another */
     async dragFromCellToCell(fromCol: number, fromRow: number, toCol: number, toRow: number): Promise<void> {
-        const fromCenter = await this.getCellCenter(fromCol, fromRow);
-        const toCenter = await this.getCellCenter(toCol, toRow);
+        const fromCenter = await this.getCellPoint(fromCol, fromRow);
+        const toCenter = await this.getCellPoint(toCol, toRow);
 
         // Move to start position
         await this.page.mouse.move(fromCenter.x, fromCenter.y);

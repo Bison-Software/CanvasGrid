@@ -185,7 +185,7 @@ export declare class CanvasGrid {
             row: number;
             text?: string;
             html?: string;
-            source: "tooltip" | "none";
+            source: 'tooltip' | 'none';
         }>;
         combinedText?: string;
     }>;

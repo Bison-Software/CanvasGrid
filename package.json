@@ -1,6 +1,6 @@
 {
   "name": "@bisonsoftware/canvas-grid-playwright",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Canvas testing via grid overlay (Playwright-first).",
   "type": "module",
   "main": "dist/index.cjs",
@@ -17,21 +17,33 @@
   },
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs",
-      "types": "./dist/index.d.ts"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "scripts": {
     "build": "npm run build:esm && npm run build:cjs",
     "build:esm": "tsc -p tsconfig.json",
-    "build:cjs": "tsc -p tsconfig.cjs.json && npm run fix-cjs-imports && mkdir -p dist && cp dist-cjs/CanvasGrid.js dist/CanvasGrid.cjs && cp dist-cjs/ColorSampler.js dist/ColorSampler.cjs && cp dist-cjs/GridOverlay.js dist/GridOverlay.cjs && cp dist-cjs/GridScanner.js dist/GridScanner.cjs && cp dist-cjs/MouseInteractions.js dist/MouseInteractions.cjs && cp dist-cjs/TooltipDetector.js dist/TooltipDetector.cjs && cp dist-cjs/index.js dist/index.cjs",
-    "fix-cjs-imports": "find dist-cjs -name '*.js' -exec sed -i 's|require(\"\\./\\([^/\"]*\\)\\.js\")|require(\"./\\1.cjs\")|g' {} \\;",
+    "build:cjs": "tsc -p tsconfig.cjs.json && node scripts/build-cjs.mjs",
     "prepublishOnly": "npm run clean && npm run build",
-    "prepare": "npm run build",
     "clean": "rm -rf dist dist-cjs",
     "test": "npm run test:unit",
-    "test:unit": "vitest",
+    "test:unit": "vitest run",
     "test:watch": "vitest --watch"
   },
   "peerDependencies": {
@@ -39,9 +51,10 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "@types/node": "^20.0.0",
-    "typescript": "^5.4.0",
-    "vitest": "^1.0.0"
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
   },
   "license": "GPL-3.0-only"
 }

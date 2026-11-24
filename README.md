@@ -1,14 +1,33 @@
 # Canvas Grid Library
 
+[![npm version](https://img.shields.io/npm/v/@bisonsoftware/canvas-grid-playwright.svg)](https://www.npmjs.com/package/@bisonsoftware/canvas-grid-playwright)
+[![npm downloads](https://img.shields.io/npm/dw/@bisonsoftware/canvas-grid-playwright.svg)](https://www.npmjs.com/package/@bisonsoftware/canvas-grid-playwright)
+[![license](https://img.shields.io/npm/l/@bisonsoftware/canvas-grid-playwright.svg)](./LICENSE)
+![types](https://img.shields.io/npm/types/@bisonsoftware/canvas-grid-playwright.svg)
+
 A Playwright-first library for testing HTML5 Canvas elements using a grid-based approach.
 
+## Installation
+
+```bash
+npm install -D @bisonsoftware/canvas-grid-playwright
+```
+
+Package on npm: [@bisonsoftware/canvas-grid-playwright](https://www.npmjs.com/package/@bisonsoftware/canvas-grid-playwright)
+
+Works in both ESM and CommonJS projects, with TypeScript types for each:
+
+```typescript
+import { CanvasGrid } from '@bisonsoftware/canvas-grid-playwright';   // ESM / TypeScript
+const { CanvasGrid } = require('@bisonsoftware/canvas-grid-playwright'); // CommonJS
+```
 
 ## Dependencies
 
-This library requires [Playwright](https://playwright.dev/) as a peer dependency:
+This library requires [Playwright](https://playwright.dev/) (`@playwright/test` 1.44 or newer) as a peer dependency:
 
 ```bash
-npm install @playwright/test
+npm install -D @playwright/test
 ```
 
 You must have Playwright installed in your project to use CanvasGrid.
@@ -80,3 +99,8 @@ When no grid size is specified, the library automatically chooses based on canva
 const grid = new CanvasGrid(page).locator('#my-canvas');
 await grid.attach(); // Grid size determined automatically
 ```
+## License
+
+Copyright (C) 2025-2026 Bison Software LLC.
+
+CanvasGrid is licensed under the [GNU General Public License v3.0 only](https://www.gnu.org/licenses/gpl-3.0.html) (`GPL-3.0-only`). See [LICENSE](./LICENSE) for the full text.

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Grid } from './GridOverlay.cjs';
 import type { MouseInteractions } from './MouseInteractions.cjs';
-import type { TooltipDetector } from './TooltipDetector.cjs';
+import { type TooltipDetector } from './TooltipDetector.cjs';
 import type { ColorSampler } from './ColorSampler.cjs';
 export declare class GridScanner {
     private page;
@@ -42,6 +42,8 @@ export declare class GridScanner {
             colorTestingDisabled?: boolean;
         }>;
         colorTestingDisabled: boolean;
+        /** Cells whose hover threw (e.g. canvas removed). Non-zero means the result is incomplete. */
+        failedCells: number;
         summary: {
             hasAnyTooltips: boolean;
             tooltipCells: Array<{
@@ -169,6 +171,8 @@ export declare class GridScanner {
             colorTestingDisabled?: boolean;
         }>;
         colorTestingDisabled: boolean;
+        /** Cells whose hover threw (e.g. canvas removed). Non-zero means the result is incomplete. */
+        failedCells: number;
         summary: {
             hasAnyTooltips: boolean;
             tooltipCells: Array<{

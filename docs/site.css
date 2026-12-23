@@ -1,0 +1,135 @@
+@font-face{font-family:Archivo;src:url("fonts/archivo.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{
+  --paper:#FAF3E1;--ink:#0D3153;--muted:#46607A;--rule:#E6DBC0;--accent:#2468A8;--on-accent:#FAF3E1;--panel:#FFFBF1;--code:#F1E7CD;--shadow:rgba(13,49,83,.3);
+  --serif:Archivo,system-ui,-apple-system,sans-serif;
+  --sans:Archivo,system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
+}
+[data-theme=dark]{--paper:#0A2239;--ink:#FAF3E1;--muted:#B9C7D4;--rule:#24476A;--accent:#7DB4E6;--on-accent:#0A2239;--panel:#0F2D4A;--code:#16395C;--shadow:rgba(0,0,0,.55)}
+*{box-sizing:border-box}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 var(--sans)}
+a{color:var(--accent)}
+code{font:0.9em var(--mono);background:var(--code);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+pre{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px 18px;overflow-x:auto;font:14px/1.55 var(--mono);margin:18px 0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+nav{display:flex;align-items:center;gap:10px;padding:22px 0;font-weight:600}
+nav .brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+nav img{width:30px;height:30px}
+nav .links{margin-left:auto;display:flex;gap:22px;font-weight:500;font-size:15px}
+nav .links a{color:var(--ink);text-decoration:none}
+nav .links a:hover,nav .links a[aria-current]{color:var(--accent)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:center;padding:40px 0 72px}
+.hero h1{font:700 60px/1.05 var(--serif);margin:0 0 20px;letter-spacing:-.5px}
+.hero h1 em{color:var(--accent);font-style:italic}
+.hero p{font-size:19px;color:var(--muted);margin:0 0 28px;max-width:30em}
+.actions{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-block;background:var(--ink);color:var(--paper);padding:13px 24px;border-radius:8px;text-decoration:none;font-weight:600}
+.btn:hover{background:var(--accent);color:var(--on-accent)}
+.quiet{color:var(--ink);font-weight:500}
+.note,.hero .note{font-size:14px;color:var(--muted);margin-top:14px}
+.shot{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--rule);box-shadow:0 18px 50px -20px var(--shadow)}
+picture{display:block}
+.shot-link{position:relative;display:block;border-radius:10px;color:inherit}
+.shot-link .shot{transition:transform .2s,box-shadow .2s}
+.shot-link:hover .shot{transform:translateY(-3px);box-shadow:0 26px 60px -20px var(--shadow)}
+.shot-link:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.try{position:absolute;right:14px;bottom:14px;background:var(--ink);color:var(--paper);font:600 14px/1 var(--sans);padding:9px 14px;border-radius:999px;box-shadow:0 6px 18px -8px var(--shadow);transition:background .2s,transform .2s}
+.shot-link:hover .try{background:var(--accent);color:var(--on-accent);transform:translateY(-3px)}
+.verse{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:44px 0;text-align:center}
+.hero-code{display:inline-block;margin:0;background:none;border:0;font-size:22px;padding:0}
+.verse .cite{margin:12px 0 0;font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.kicker{font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.demo-frame{display:block;width:100%;height:640px;border:0;margin-top:20px}
+.tour{padding:72px 0 64px;border-bottom:1px solid var(--rule)}
+.tour .intro{color:var(--muted);max-width:44em;margin:0 0 24px}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.steps button{text-align:left;font:600 15px/1.3 var(--sans);color:var(--muted);background:none;border:0;border-top:3px solid var(--rule);padding:12px 4px 4px;cursor:pointer}
+.steps button span{display:block;font:600 12px var(--mono);margin-bottom:4px}
+.steps button:hover{color:var(--ink)}
+.steps button[aria-selected=true]{color:var(--ink);border-top-color:var(--accent)}
+.steps button[aria-selected=true] span{color:var(--accent)}
+.steps button[aria-disabled=true],.stage .arrow[aria-disabled=true]{cursor:wait}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:end;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 20px}
+.pager{display:flex;align-items:center;gap:6px}
+.pager .count{min-width:4.2em;text-align:center;font:600 13px var(--mono);color:var(--muted)}
+.stage .arrow{width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);background:var(--paper);color:var(--ink);font-size:18px;cursor:pointer}
+.stage .arrow:hover:not([aria-disabled=true]){border-color:var(--accent);color:var(--accent)}
+.slides{overflow:hidden}
+.track{display:flex;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.slide{flex:0 0 100%;padding:0 4px}
+.slide h3{font:700 22px/1.2 var(--serif);margin:0 0 6px}
+.slide p{margin:0 0 4px;color:var(--muted);max-width:56em;font-size:16px;line-height:1.55}
+.slide p:last-child{margin:4px 0 0}
+@media (prefers-reduced-motion:reduce){.track,.shot-link .shot,.try{transition:none}.shot-link:hover .shot,.shot-link:hover .try{transform:none}}
+.why{padding:72px 0 56px;border-bottom:1px solid var(--rule);max-width:720px;margin:0 auto}
+.tour h2,.why h2,.more h2,.install h2{font:700 36px/1.15 var(--serif);margin:0 0 20px}
+.why p{font-size:18px;line-height:1.6;margin:0 0 14px}
+.more{padding:72px 0;border-bottom:1px solid var(--rule)}
+.more dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px 48px;margin:0}
+.more dt{font-weight:600}
+.more dd{margin:2px 0 0;color:var(--muted);font-size:16px}
+.install{padding:72px 0}
+footer{border-top:1px solid var(--rule);padding:32px 0 48px;color:var(--muted);font-size:14px}
+footer .ext{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+.btn:has(svg){display:inline-flex;align-items:center;gap:10px}
+.btn svg{width:20px;height:20px}
+@media (max-width:520px){.hero .actions{gap:12px}.hero .actions .btn:first-child{flex:1 0 100%;text-align:center}.hero .actions .btn.outline{flex:1;justify-content:center}}
+.btn.outline{background:none;color:var(--ink);border:1px solid var(--rule);padding:12px 23px}
+.btn.outline:hover{background:none;color:var(--accent);border-color:var(--accent)}
+
+.theme{margin-left:18px;display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--rule);border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+.theme:hover{color:var(--accent);border-color:var(--accent)}
+.theme svg{width:18px;height:18px}
+[data-theme=dark] .theme .moon,:root:not([data-theme=dark]) .theme .sun{display:none}
+.copy{position:absolute;top:8px;right:8px;font:600 12px/1 var(--sans);color:var(--muted);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:6px 9px;cursor:pointer;opacity:.75}
+.copy:hover,.copy:focus-visible{opacity:1;color:var(--accent);border-color:var(--accent)}
+pre{position:relative}
+/* Wrap instead of scrolling sideways, so long lines never run under the Copy button */
+pre:has(.copy){padding-right:76px;white-space:pre-wrap;overflow-wrap:anywhere}
+.origin{color:var(--muted)}
+.result{margin:0;font-size:15px}
+.file{margin:22px 0 -12px;font:13px var(--mono);color:var(--muted)}
+.install .callout{max-width:44em}
+.install .actions{margin-top:26px}
+
+/* API reference */
+.docs{display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px;padding:24px 0 72px}
+.toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;font-size:14px;padding-right:8px}
+.toc h2{font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:22px 0 8px}
+.toc h2:first-child{margin-top:0}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc li a{display:block;padding:3px 0 3px 10px;border-left:2px solid var(--rule);color:var(--muted);text-decoration:none;font-family:var(--mono);font-size:13px}
+.toc li a:hover,.toc li a.active{color:var(--ink);border-left-color:var(--accent)}
+.toc input{width:100%;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink);font:14px var(--sans)}
+.content h1{font:700 48px/1.1 var(--serif);margin:0 0 12px}
+.content .lead{font-size:19px;color:var(--muted);margin:0 0 32px;max-width:40em}
+.content > section{border-top:1px solid var(--rule);padding-top:36px;margin-top:36px}
+.content h2{font:700 32px/1.15 var(--serif);margin:0 0 12px}
+.content h3{font:600 17px/1.4 var(--mono);margin:36px 0 6px;padding-top:4px}
+.content h3 a.anchor{color:var(--muted);text-decoration:none;margin-left:6px;font-weight:400;opacity:0}
+.content h3:hover a.anchor,.content h3 a.anchor:focus{opacity:1}
+.content p{margin:0 0 12px}
+.sig{margin:6px 0 12px;font-size:14px}
+.src{font-size:13px;color:var(--muted)}
+.params{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 14px}
+.params th,.params td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.params th{font:600 12px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.params td:first-child{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.callout{border-left:3px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;margin:14px 0;font-size:15px}
+.method.hidden{display:none}
+
+@media (max-width:860px){
+  .hero,.docs{grid-template-columns:minmax(0,1fr);gap:28px}
+  .hero h1{font-size:44px}
+  nav{flex-wrap:wrap}
+  nav .links{order:3;width:100%;margin:6px 0 0;gap:18px;font-size:14px;overflow-x:auto;white-space:nowrap}
+  .theme{margin-left:auto}
+  .steps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(120px,1fr);overflow-x:auto}
+  .stage{grid-template-columns:minmax(0,1fr);padding:16px 14px 10px}
+  .pager{justify-content:center}
+  .toc{position:static;max-height:none}
+  .hero-code{font-size:15px;white-space:pre-wrap}
+  .params td:first-child,.content h3{white-space:normal;overflow-wrap:anywhere}
+}

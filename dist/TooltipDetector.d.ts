@@ -1,4 +1,9 @@
 import type { Page } from '@playwright/test';
+/**
+ * Selectors for elements that ARE tooltips. `[data-tooltip]` is deliberately absent: it marks the
+ * element that HAS a tooltip (a button, a link), which is always visible and caused false positives.
+ */
+export declare const DEFAULT_TOOLTIP_SELECTORS: string[];
 export declare class TooltipDetector {
     private page;
     constructor(page: Page);

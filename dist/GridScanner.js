@@ -13,6 +13,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
+import { DEFAULT_TOOLTIP_SELECTORS } from './TooltipDetector.js';
 export class GridScanner {
     constructor(page, grid, mouseInteractions, tooltipDetector, colorSampler) {
         this.page = page;
@@ -27,21 +28,12 @@ export class GridScanner {
         const results = [];
         const totalCells = this.grid.cols * this.grid.rows;
         let processed = 0;
-        // Color testing is temporarily disabled
-        // We're skipping baseline collection for now to improve performance
-        const baselines = new Map();
-        // Placeholder for when we re-enable color testing
-        /* Baseline color sampling code has been temporarily removed and will be reintroduced later */
-        // Now scan each cell for tooltips
+        let failedCells = 0;
+        // Color testing (and with it baselines and skipEmptyCells) is temporarily disabled.
+        // skipEmptyCells used to skip every cell because no baseline was ever collected.
+        void skipEmptyCells;
         for (let row = 0; row < this.grid.rows; row++) {
             for (let col = 0; col < this.grid.cols; col++) {
-                const cellKey = `${col},${row}`;
-                const baseline = baselines.get(cellKey);
-                // Skip if we couldn't get baseline and skipEmptyCells is true
-                if (!baseline && skipEmptyCells) {
-                    processed++;
-                    continue;
-                }
                 // Progress callback
                 if (progressCallback) {
                     progressCallback({
@@ -53,8 +45,7 @@ export class GridScanner {
                 const cellResult = {
                     col,
                     row,
-                    hasTooltip: false,
-                    baseline
+                    hasTooltip: false
                 };
                 try {
                     // Hover over the cell with enhanced canvas hover behavior
@@ -74,13 +65,9 @@ export class GridScanner {
                     // We'll store a note about this in the result for future reference
                     cellResult.colorTestingDisabled = true;
                     /* Color testing code has been temporarily removed and will be reintroduced later */
-                    // We still keep the baseline for future use
-                    if (baseline) {
-                        cellResult.baseline = baseline;
-                    }
                 }
                 catch (e) {
-                    // Skip if hovering fails
+                    failedCells++;
                 }
                 results.push(cellResult);
                 processed++;
@@ -101,6 +88,7 @@ export class GridScanner {
             cellsWithTooltips: results.filter(r => r.hasTooltip).length,
             results: results,
             colorTestingDisabled: true, // Flag to indicate color testing is disabled
+            failedCells,
             summary: {
                 hasAnyTooltips: results.some(r => r.hasTooltip),
                 tooltipCells: results.filter(r => r.hasTooltip).map(r => ({ col: r.col, row: r.row })),
@@ -112,24 +100,16 @@ export class GridScanner {
     /** Quick scan - just check if ANY tooltips exist in the grid */
     async hasAnyTooltips(options) {
         const { maxCellsToCheck = Math.min(20, this.grid.cols * this.grid.rows), hoverDelay = 150, detectionSensitivity = 10 } = options || {};
-        // Sample some cells across the grid
-        const cellsToCheck = [];
-        const stepCol = Math.max(1, Math.floor(this.grid.cols / Math.sqrt(maxCellsToCheck)));
-        const stepRow = Math.max(1, Math.floor(this.grid.rows / Math.sqrt(maxCellsToCheck)));
-        for (let row = 0; row < this.grid.rows; row += stepRow) {
-            for (let col = 0; col < this.grid.cols; col += stepCol) {
-                cellsToCheck.push({ col, row });
-                if (cellsToCheck.length >= maxCellsToCheck)
-                    break;
-            }
-            if (cellsToCheck.length >= maxCellsToCheck)
-                break;
-        }
+        // Sample cells spread evenly over the whole grid (row-major), so bottom rows are included
+        const total = this.grid.cols * this.grid.rows;
+        const count = Math.max(0, Math.min(maxCellsToCheck, total));
+        const cellsToCheck = Array.from({ length: count }, (_, i) => {
+            const idx = Math.floor(i * total / count);
+            return { col: idx % this.grid.cols, row: Math.floor(idx / this.grid.cols) };
+        });
         // Check each cell
         for (const cell of cellsToCheck) {
             try {
-                // Get baseline
-                const baseline = await this.colorSampler.sampleCell(cell.col, cell.row);
                 // Hover with enhanced canvas hover behavior
                 await this.mouseInteractions.hoverCell(cell.col, cell.row, {
                     moveSteps: 2, // Fewer steps for quick check
@@ -169,23 +149,15 @@ export class GridScanner {
      * This method will hover over each cell in the region and look for tooltips
      */
     async selectCellsAndExtractText(options) {
-        const { startCol, startRow, endCol, endRow, hoverDelay = 300, tooltipSelectors = [
-            '[role="tooltip"]',
-            '.tooltip',
-            '.hover-info',
-            '.chart-tooltip',
-            '.data-tooltip',
-            '[data-tooltip]',
-            '.tippy-content',
-            '.d3-tip'
-        ], includeCoordinates = false } = options;
+        const { startCol, startRow, endCol, endRow, hoverDelay = 300, tooltipSelectors = DEFAULT_TOOLTIP_SELECTORS, includeCoordinates = false } = options;
         // Validate bounds
         const actualStartCol = Math.max(0, Math.min(startCol, endCol));
         const actualEndCol = Math.min(this.grid.cols - 1, Math.max(startCol, endCol));
         const actualStartRow = Math.max(0, Math.min(startRow, endRow));
         const actualEndRow = Math.min(this.grid.rows - 1, Math.max(startRow, endRow));
         const textContent = [];
-        const totalCells = (actualEndCol - actualStartCol + 1) * (actualEndRow - actualStartRow + 1);
+        // Clamp at 0: a region entirely outside the grid has no cells (was a negative count)
+        const totalCells = Math.max(0, actualEndCol - actualStartCol + 1) * Math.max(0, actualEndRow - actualStartRow + 1);
         let cellsWithText = 0;
         // Iterate through each cell in the selection
         for (let row = actualStartRow; row <= actualEndRow; row++) {

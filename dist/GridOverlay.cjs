@@ -32,8 +32,15 @@ class GridOverlay {
             const overlayId = id;
             const gridConfig = grid;
             const host = can.parentElement ?? can;
-            host.style.position ||= 'relative';
-            document.getElementById(overlayId)?.remove();
+            // Re-attaching: let the old overlay restore the host before we read its style again
+            const old = document.getElementById(overlayId);
+            old?.__cleanup?.();
+            old?.remove();
+            // Only a static host needs a containing block; never override absolute/fixed/sticky from CSS
+            const prevInlinePosition = host.style.position;
+            const madeRelative = getComputedStyle(host).position === 'static';
+            if (madeRelative)
+                host.style.position = 'relative';
             const overlay = document.createElement('div');
             overlay.id = overlayId;
             overlay.style.position = 'absolute';
@@ -80,8 +87,9 @@ class GridOverlay {
             function align() {
                 const r = can.getBoundingClientRect();
                 const p = host.getBoundingClientRect();
-                overlay.style.left = r.left - p.left + 'px';
-                overlay.style.top = r.top - p.top + 'px';
+                // Absolute children are placed from the host's padding box: skip its border, follow its scroll
+                overlay.style.left = r.left - p.left - host.clientLeft + host.scrollLeft + 'px';
+                overlay.style.top = r.top - p.top - host.clientTop + host.scrollTop + 'px';
                 overlay.style.width = r.width + 'px';
                 overlay.style.height = r.height + 'px';
             }
@@ -90,7 +98,12 @@ class GridOverlay {
             ro.observe(can);
             const mo = new MutationObserver(align);
             mo.observe(host, { attributes: true, subtree: true });
-            overlay.__cleanup = () => { ro.disconnect(); mo.disconnect(); };
+            overlay.__cleanup = () => {
+                ro.disconnect();
+                mo.disconnect();
+                if (madeRelative)
+                    host.style.position = prevInlinePosition;
+            };
             host.appendChild(overlay);
             align();
         }, [handle, this.overlayId, this.grid]);

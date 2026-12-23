@@ -1,6 +1,6 @@
 {
   "name": "@bisonsoftware/canvas-grid-playwright",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Canvas testing via grid overlay (Playwright-first).",
   "type": "module",
   "main": "dist/index.cjs",
@@ -44,7 +44,8 @@
     "clean": "rm -rf dist dist-cjs",
     "test": "npm run test:unit",
     "test:unit": "vitest run",
-    "test:watch": "vitest --watch"
+    "test:watch": "vitest --watch",
+    "site:build": "npm run build && node scripts/site-screenshots.mjs"
   },
   "peerDependencies": {
     "@playwright/test": ">=1.44.0"

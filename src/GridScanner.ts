@@ -17,7 +17,7 @@
 import type { Page } from '@playwright/test';
 import type { Grid } from './GridOverlay.js';
 import type { MouseInteractions } from './MouseInteractions.js';
-import type { TooltipDetector } from './TooltipDetector.js';
+import { DEFAULT_TOOLTIP_SELECTORS, type TooltipDetector } from './TooltipDetector.js';
 import type { ColorSampler } from './ColorSampler.js';
 
 export class GridScanner {
@@ -61,6 +61,8 @@ export class GridScanner {
             colorTestingDisabled?: boolean;
         }>;
         colorTestingDisabled: boolean;
+        /** Cells whose hover threw (e.g. canvas removed). Non-zero means the result is incomplete. */
+        failedCells: number;
         summary: {
             hasAnyTooltips: boolean;
             tooltipCells: Array<{ col: number; row: number }>;
@@ -88,25 +90,14 @@ export class GridScanner {
 
         const totalCells = this.grid.cols * this.grid.rows;
         let processed = 0;
+        let failedCells = 0;
 
-        // Color testing is temporarily disabled
-        // We're skipping baseline collection for now to improve performance
-        const baselines = new Map<string, any>();
-        // Placeholder for when we re-enable color testing
+        // Color testing (and with it baselines and skipEmptyCells) is temporarily disabled.
+        // skipEmptyCells used to skip every cell because no baseline was ever collected.
+        void skipEmptyCells;
 
-        /* Baseline color sampling code has been temporarily removed and will be reintroduced later */
-
-        // Now scan each cell for tooltips
         for (let row = 0; row < this.grid.rows; row++) {
             for (let col = 0; col < this.grid.cols; col++) {
-                const cellKey = `${col},${row}`;
-                const baseline = baselines.get(cellKey);
-
-                // Skip if we couldn't get baseline and skipEmptyCells is true
-                if (!baseline && skipEmptyCells) {
-                    processed++;
-                    continue;
-                }
 
                 // Progress callback
                 if (progressCallback) {
@@ -129,8 +120,7 @@ export class GridScanner {
                 } = {
                     col,
                     row,
-                    hasTooltip: false,
-                    baseline
+                    hasTooltip: false
                 };
 
                 try {
@@ -155,13 +145,8 @@ export class GridScanner {
 
                     /* Color testing code has been temporarily removed and will be reintroduced later */
 
-                    // We still keep the baseline for future use
-                    if (baseline) {
-                        cellResult.baseline = baseline;
-                    }
-
                 } catch (e) {
-                    // Skip if hovering fails
+                    failedCells++;
                 }
 
                 results.push(cellResult);
@@ -185,6 +170,7 @@ export class GridScanner {
             cellsWithTooltips: results.filter(r => r.hasTooltip).length,
             results: results,
             colorTestingDisabled: true, // Flag to indicate color testing is disabled
+            failedCells,
             summary: {
                 hasAnyTooltips: results.some(r => r.hasTooltip),
                 tooltipCells: results.filter(r => r.hasTooltip).map(r => ({ col: r.col, row: r.row })),
@@ -206,25 +192,17 @@ export class GridScanner {
             detectionSensitivity = 10
         } = options || {};
 
-        // Sample some cells across the grid
-        const cellsToCheck = [];
-        const stepCol = Math.max(1, Math.floor(this.grid.cols / Math.sqrt(maxCellsToCheck)));
-        const stepRow = Math.max(1, Math.floor(this.grid.rows / Math.sqrt(maxCellsToCheck)));
-
-        for (let row = 0; row < this.grid.rows; row += stepRow) {
-            for (let col = 0; col < this.grid.cols; col += stepCol) {
-                cellsToCheck.push({ col, row });
-                if (cellsToCheck.length >= maxCellsToCheck) break;
-            }
-            if (cellsToCheck.length >= maxCellsToCheck) break;
-        }
+        // Sample cells spread evenly over the whole grid (row-major), so bottom rows are included
+        const total = this.grid.cols * this.grid.rows;
+        const count = Math.max(0, Math.min(maxCellsToCheck, total));
+        const cellsToCheck = Array.from({ length: count }, (_, i) => {
+            const idx = Math.floor(i * total / count);
+            return { col: idx % this.grid.cols, row: Math.floor(idx / this.grid.cols) };
+        });
 
         // Check each cell
         for (const cell of cellsToCheck) {
             try {
-                // Get baseline
-                const baseline = await this.colorSampler.sampleCell(cell.col, cell.row);
-
                 // Hover with enhanced canvas hover behavior
                 await this.mouseInteractions.hoverCell(cell.col, cell.row, {
                     moveSteps: 2,  // Fewer steps for quick check
@@ -295,16 +273,7 @@ export class GridScanner {
             endCol,
             endRow,
             hoverDelay = 300,
-            tooltipSelectors = [
-                '[role="tooltip"]',
-                '.tooltip',
-                '.hover-info',
-                '.chart-tooltip',
-                '.data-tooltip',
-                '[data-tooltip]',
-                '.tippy-content',
-                '.d3-tip'
-            ],
+            tooltipSelectors = DEFAULT_TOOLTIP_SELECTORS,
             includeCoordinates = false
         } = options;
 
@@ -322,7 +291,8 @@ export class GridScanner {
             source: 'tooltip' | 'none';
         }> = [];
 
-        const totalCells = (actualEndCol - actualStartCol + 1) * (actualEndRow - actualStartRow + 1);
+        // Clamp at 0: a region entirely outside the grid has no cells (was a negative count)
+        const totalCells = Math.max(0, actualEndCol - actualStartCol + 1) * Math.max(0, actualEndRow - actualStartRow + 1);
         let cellsWithText = 0;
 
         // Iterate through each cell in the selection
@@ -511,6 +481,8 @@ export class GridScanner {
             colorTestingDisabled?: boolean;
         }>;
         colorTestingDisabled: boolean;
+        /** Cells whose hover threw (e.g. canvas removed). Non-zero means the result is incomplete. */
+        failedCells: number;
         summary: {
             hasAnyTooltips: boolean;
             tooltipCells: Array<{ col: number; row: number }>;

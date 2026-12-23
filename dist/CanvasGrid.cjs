@@ -15,9 +15,10 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CanvasGrid = void 0;
+exports.CanvasGrid = exports.CellPosition = void 0;
 const GridOverlay_js_1 = require("./GridOverlay.cjs");
 const MouseInteractions_js_1 = require("./MouseInteractions.cjs");
+Object.defineProperty(exports, "CellPosition", { enumerable: true, get: function () { return MouseInteractions_js_1.CellPosition; } });
 const TooltipDetector_js_1 = require("./TooltipDetector.cjs");
 const ColorSampler_js_1 = require("./ColorSampler.cjs");
 const GridScanner_js_1 = require("./GridScanner.cjs");
@@ -78,9 +79,9 @@ class CanvasGrid {
         await this.gridOverlay.setInteractive(on);
         return this;
     }
-    /** Clicks the center of a cell */
-    async clickCell(col, row) {
-        await this.mouseInteractions.clickCell(col, row);
+    /** Clicks the center of a cell, or a corner or edge of it: 'top-left', 'bottom', ... */
+    async clickCell(col, row, position) {
+        await this.mouseInteractions.clickCell(col, row, position);
     }
     /**
      * Hovers over the center of a cell using realistic mouse movement
@@ -193,8 +194,7 @@ class CanvasGrid {
     get grid() { return this._grid; }
     /** Detach the grid overlay from the canvas */
     async detach() {
-        const canvas = await this.canvas();
-        // Remove overlay by id
+        // Remove overlay by id (works even if the app already removed the canvas)
         await this.page.evaluate((overlayId) => {
             const overlay = document.getElementById(overlayId);
             if (overlay && overlay.parentNode) {

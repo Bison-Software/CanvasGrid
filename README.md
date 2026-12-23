@@ -7,6 +7,8 @@
 
 A Playwright-first library for testing HTML5 Canvas elements using a grid-based approach.
 
+**Documentation:** [bison-software.github.io/CanvasGrid](https://bison-software.github.io/CanvasGrid/) · [API reference](https://bison-software.github.io/CanvasGrid/api.html) · [Demo](https://bison-software.github.io/CanvasGrid/demo.html)
+
 ## Installation
 
 ```bash
@@ -66,9 +68,10 @@ test('canvas testing example', async ({ page }) => {
 - `.nth(index)` - Select specific canvas when multiple match
 - `.gridSize(cols, rows)` - Set grid dimensions (optional, auto-sizes by default)
 - `.attach()` - Create and attach grid overlay
+- `.detach()` - Remove the overlay (safe to call even if the app already removed the canvas)
 
 #### Mouse Interactions
-- `.clickCell(col, row)` - Left-click center of cell
+- `.clickCell(col, row, position?)` - Left-click the center of a cell, or a corner or edge of it (see [Clicking inside a cell](#clicking-inside-a-cell))
 - `.hoverCell(col, row)` - Hover over center of cell
 - `.doubleClickCell(col, row)` - Double-click center of cell
 - `.rightClickCell(col, row)` - Right-click center of cell
@@ -78,13 +81,71 @@ test('canvas testing example', async ({ page }) => {
 - `.hoverCellAndCaptureTooltip(col, row, options?)` - Hover and capture DOM tooltips
 - `.waitForTooltip(options?)` - Wait for tooltip to appear
 - `.getVisibleTooltips(selectors?)` - Get all currently visible tooltips
-- `.scanAllCellsForTooltips(options?)` - Scan entire grid for DOM tooltips
-- `.hasAnyTooltips(options?)` - Quick check if any DOM tooltips exist
+- `.scanAllCellsForTooltips(options?)` - Hover every cell and report which ones show a DOM tooltip
+- `.hasAnyTooltips(options?)` - Quick check on up to 20 cells spread across the grid
 - `.scanWithTextExtraction(options?)` - Enhanced scan for DOM tooltips
+
+#### Text Extraction (via tooltips)
+- `.extractCellText(col, row, options?)` - Tooltip text of one cell, or `null`
+- `.extractRowText(row, options?)` / `.extractColumnText(col, options?)` - Tooltip text of a whole row or column
+- `.selectCellsAndExtractText({ startCol, startRow, endCol, endRow, ... })` - Tooltip text of a region. The region is clamped to the grid; a region fully outside it returns `totalCells: 0`
+
+#### Color & Visual Helpers
+- `.sampleCell(col, row)` - Averaged RGBA at the cell center. Falls back to a screenshot when the canvas can't be read directly (e.g. CORS-tainted)
+- `CanvasGrid.within(actual, expected, tol = 12)` - Per-channel color comparison
+- `.highlightCell(col, row, options?)` - Temporary animated highlight around a cell, for humans and recordings
 
 #### Overlay Control
 - `.interactive(boolean)` - Enable/disable overlay mouse events
 - `.toggleOverlay(boolean)` - Show/hide overlay visibility
+
+## Clicking inside a cell
+
+`clickCell` clicks the center of a cell. When the target (a button, a handle) sits in a corner or along an edge of the cell, pass a position as the third argument. Your editor autocompletes all nine:
+
+```typescript
+await grid.clickCell(8, 8);             // center, as before
+await grid.clickCell(8, 8, 'top-left');
+await grid.clickCell(2, 3, 'bottom');
+
+// Prefer an enum? CellPosition has the same values:
+import { CellPosition } from '@bisonsoftware/canvas-grid-playwright';
+await grid.clickCell(8, 8, CellPosition.TopLeft);
+```
+
+Each cell is split into a 3×3 sub-grid and the click lands in the middle of the chosen part, so it stays inside the cell and clear of its border:
+
+| | Left | Center | Right |
+|---|---|---|---|
+| **Top** | `'top-left'` | `'top'` | `'top-right'` |
+| **Middle** | `'left'` | `'center'` | `'right'` |
+| **Bottom** | `'bottom-left'` | `'bottom'` | `'bottom-right'` |
+
+The same names exist as `CellPosition.TopLeft`, `CellPosition.Bottom` and so on. If a target is smaller than a third of a cell, use a denser `gridSize`.
+
+## Tooltip Selectors
+
+All tooltip methods look for the **first visible** element matching these selectors by default:
+
+```
+[role="tooltip"]  .tooltip  .hover-info  .chart-tooltip  .data-tooltip  .tippy-content  .d3-tip
+```
+
+Pass `tooltipSelectors` to use your own. `[data-tooltip]` is no longer a default: it matches the element that *has* a tooltip (e.g. `<button data-tooltip="Save">`), which is always visible, so any such element on the page was reported as a tooltip. If your app renders tooltips with that attribute, pass it explicitly:
+
+```typescript
+await grid.hoverCellAndCaptureTooltip(3, 2, { tooltipSelectors: ['[data-tooltip]'] });
+```
+
+## Scan Results
+
+`scanAllCellsForTooltips()` and `scanWithTextExtraction()` hover every cell and return per-cell results plus a summary. Check `failedCells`: it counts cells whose hover threw (for example, the canvas was removed mid-scan). If it isn't `0`, the result is incomplete, not clean.
+
+Color-change detection is temporarily disabled (`colorTestingDisabled: true`), so `detectionSensitivity` and `skipEmptyCells` currently have no effect.
+
+## Overlay
+
+`attach()` places the overlay inside the canvas's parent element. If that parent is `position: static`, it is set to `relative` so the overlay can align; parents positioned by your CSS (`absolute`, `fixed`, `sticky`, …) are left untouched. `detach()` restores the original value.
 
 ## Auto-Grid Sizing
 

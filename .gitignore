@@ -3,3 +3,7 @@ dist-cjs/
 test-results/
 playwright-report/
 *.tgz
+
+# Plain-text docs for machine readers: kept locally, not published yet
+docs/llms.txt
+docs/llms-full.txt

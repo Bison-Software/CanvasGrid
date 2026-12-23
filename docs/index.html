@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CanvasGrid: test HTML5 canvas apps with Playwright</title>
+<meta name="description" content="CanvasGrid lays a grid over an HTML5 canvas so Playwright tests can click, hover, drag, read colors and capture tooltips by cell instead of by pixel.">
+<link rel="canonical" href="https://bison-software.github.io/CanvasGrid/">
+<link rel="icon" href="icon.svg">
+<meta property="og:title" content="CanvasGrid: test HTML5 canvas apps with Playwright">
+<meta property="og:description" content="Click, hover, drag and read tooltips on a canvas by grid cell, from Playwright.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bison-software.github.io/CanvasGrid/">
+<meta property="og:image" content="https://bison-software.github.io/CanvasGrid/screenshots/map-light.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "CanvasGrid",
+  "alternateName": "@bisonsoftware/canvas-grid-playwright",
+  "description": "A Playwright-first library for testing HTML5 canvas elements through a grid overlay: click, hover, drag, sample colors and capture DOM tooltips by grid cell.",
+  "codeRepository": "https://github.com/Bison-Software/CanvasGrid",
+  "programmingLanguage": "TypeScript",
+  "runtimePlatform": "Node.js, Playwright",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "author": { "@type": "Organization", "name": "Bison Software LLC" },
+  "url": "https://bison-software.github.io/CanvasGrid/",
+  "documentation": "https://bison-software.github.io/CanvasGrid/api.html"
+}
+</script>
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Main"><a class="brand" href="./"><img src="icon.svg" alt="">CanvasGrid</a>
+<span class="links"><a href="#features">Demo</a><a href="#start">Get started</a><a href="api.html">API</a></span><button class="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</nav>
+</div>
+
+<main>
+<div class="wrap">
+<section class="hero">
+<div>
+<h1>Test the canvas <em>cell by cell</em>.</h1>
+<p>A canvas is one element to Playwright: no buttons, no text, nothing to select. CanvasGrid lays a grid over it, so your tests can click, hover, drag and read tooltips by cell instead of guessing pixels.</p>
+<div class="actions">
+<a class="btn" href="#start">Get started</a>
+<a class="btn outline" href="https://www.npmjs.com/package/@bisonsoftware/canvas-grid-playwright"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1.76 0C.79 0 0 .79 0 1.76v20.48C0 23.21.79 24 1.76 24h20.48c.97 0 1.76-.79 1.76-1.76V1.76C24 .79 23.21 0 22.24 0zM5.13 5.32l13.84.02-.01 13.84h-3.46l.01-10.39h-3.46l-.01 10.38H5.11z"/></svg>npm</a>
+<a class="btn outline" href="https://github.com/Bison-Software/CanvasGrid"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57l-.02-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.43.37.82 1.1.82 2.22l-.01 3.29c0 .31.21.69.82.57A12 12 0 0 0 12 .3"/></svg>GitHub</a>
+</div>
+<p class="note">Free software, GPL-3.0. TypeScript types, ESM and CommonJS.</p>
+</div>
+<a class="shot-link" href="#demo" data-step="4" aria-label="Try the map in the live demo">
+<picture>
+<source srcset="screenshots/map-dark.png" media="(prefers-color-scheme: dark)">
+<img class="shot" src="screenshots/map-light.png" width="1524" height="1045" alt="A canvas map of Sioux Falls ZIP code areas under a 10 by 7 grid overlay; ZIP 57107 is selected with its info panel open, and a tooltip shows ZIP 57110">
+</picture>
+<span class="try" aria-hidden="true">Try it live &darr;</span>
+</a>
+</section>
+</div>
+
+<div class="verse"><div class="wrap">
+<pre class="hero-code"><code>await grid.clickCell(3, 2, 'top-right');</code></pre>
+<p class="cite">One line, one cell, one corner of it.</p>
+</div></div>
+
+
+<div class="wrap" id="features">
+<section class="tour" id="demo">
+<div class="kicker">Live demo</div>
+<h2>See it work, one step at a time</h2>
+<p class="intro">Each step runs the real CanvasGrid code in your browser, on the canvas below. Watch the cursor, then read what the test saw.</p>
+<div class="steps" role="tablist" aria-label="Features">
+<button type="button" role="tab" id="step-0" aria-controls="tour-panel" aria-selected="true" data-step="0"><span>01</span>Grid overlay</button>
+<button type="button" role="tab" id="step-1" aria-controls="tour-panel" aria-selected="false" data-step="1"><span>02</span>Tooltips</button>
+<button type="button" role="tab" id="step-2" aria-controls="tour-panel" aria-selected="false" data-step="2"><span>03</span>Inside a cell</button>
+<button type="button" role="tab" id="step-3" aria-controls="tour-panel" aria-selected="false" data-step="3"><span>04</span>Scan</button>
+<button type="button" role="tab" id="step-4" aria-controls="tour-panel" aria-selected="false" data-step="4"><span>05</span>Maps</button>
+<button type="button" role="tab" id="step-5" aria-controls="tour-panel" aria-selected="false" data-step="5"><span>06</span>Play</button>
+</div>
+<div class="stage">
+<div class="slides" id="tour-panel" role="tabpanel" aria-live="polite"><div class="track">
+<article class="slide" data-view="dashboard" data-scene="overlay" aria-hidden="false"><h3>Every cell has an address</h3><p>Attach a grid to any canvas. Pick the size yourself, or let CanvasGrid choose from the canvas size: 6×4 for small, 10×8 for medium, 14×10 for large.</p><p>The overlay labels each cell so you can see what you're targeting. It never takes the clicks, so the app behaves exactly as before.</p><p><a href="api.html#setup">Setup and overlay API →</a></p></article>
+<article class="slide" data-view="dashboard" data-scene="hover" aria-hidden="true"><h3>Hover a cell, read what it says</h3><p>Most charting libraries show values in a DOM tooltip on hover. CanvasGrid hovers a cell like a person would, then returns the first visible tooltip's text and HTML.</p><p>It knows the common tooltip classes out of the box, and takes your own selectors when your app uses something else.</p><p><a href="api.html#tooltips">Tooltip API →</a></p></article>
+<article class="slide" data-view="dashboard" data-scene="corner" aria-hidden="true"><h3>Click the corner, not just the center</h3><p>Buttons on a canvas don't always sit in the middle of a cell. <code>clickCell</code> takes an optional third argument: one of nine positions, the corners, the edges or the center.</p><p>The red dots mark where each position lands. Then the pins in two tiles get switched on with top-right clicks.</p><p><a href="api.html#clickCell">clickCell →</a></p></article>
+<article class="slide" data-view="dashboard" data-scene="scan" aria-hidden="true"><h3>Find every tooltip in one call</h3><p>Hover every cell and get back which ones showed a tooltip and what it said. Use it to map an unfamiliar chart, or to check that every data point explains itself.</p><p>If any hover fails, <code>failedCells</code> says so, so a broken run never looks like a clean one.</p><p><a href="api.html#scanAllCellsForTooltips">Scanning API →</a></p></article>
+<article class="slide" data-view="map" data-scene="region" aria-hidden="true"><h3>Click a map, check what opens</h3><p>Map libraries draw on a canvas too. This is Sioux Falls, SD: click a cell, then check the info panel the app opens for that ZIP code.</p><p>Downtown's ZIP is small, so a cell's center can miss it. A corner of the same cell lands inside.</p><p><a href="api.html#clickCell">Mouse API →</a></p></article>
+<article class="slide" data-view="game" data-scene="play" aria-hidden="true"><h3>Play a game it can't see</h3><p>Rocks and holes are only pixels, so CanvasGrid reads the two cells ahead of the bison with <code>sampleCell</code> and clicks to jump. It plays for 15 seconds.</p><p>Then it's your turn: click the canvas or press Space, and again in the air for a double jump.</p><p><a href="api.html#sampleCell">sampleCell →</a></p></article>
+</div></div>
+<div class="pager"><button type="button" class="arrow prev" aria-label="Previous step">&larr;</button><span class="count">1 / 6</span><button type="button" class="arrow next" aria-label="Next step">&rarr;</button></div>
+</div>
+<iframe class="demo-frame" src="demo.html" title="CanvasGrid live demo: a dashboard and a map of Sioux Falls drawn on a canvas"></iframe>
+<script>
+(() => {
+  const frame = document.querySelector('.demo-frame');
+  const tabs = [...document.querySelectorAll('.steps [role=tab]')];
+  const slides = [...document.querySelectorAll('.slide')];
+  const track = document.querySelector('.track');
+  const steps = document.querySelector('.steps');
+  const count = document.querySelector('.stage .count');
+  const controls = [...tabs, ...document.querySelectorAll('.stage .arrow')];
+  let current = 0, busy = false;
+
+  // Size the frame to the demo's content, which grows when output appears or the screen narrows
+  frame.addEventListener('load', () => {
+    const body = frame.contentDocument?.body;
+    if (body) new ResizeObserver(() => { frame.style.height = Math.ceil(body.getBoundingClientRect().height) + 'px'; }).observe(body);
+  });
+  const demo = () => new Promise(resolve => {
+    const check = () => frame.contentWindow?.runScene ? resolve(frame.contentWindow.runScene) : setTimeout(check, 50);
+    check();
+  });
+
+  async function go(i) {
+    if (busy) return;
+    current = (i + slides.length) % slides.length;
+    tabs.forEach((t, n) => t.setAttribute('aria-selected', n === current));
+    slides.forEach((s, n) => s.setAttribute('aria-hidden', n !== current));
+    track.style.transform = `translateX(-${current * 100}%)`;
+    count.textContent = `${current + 1} / ${slides.length}`;
+    // The tab row scrolls sideways on narrow screens: bring the selected tab into view, never the page
+    const t = tabs[current].getBoundingClientRect(), box = steps.getBoundingClientRect();
+    if (t.left < box.left) steps.scrollLeft -= box.left - t.left;
+    else if (t.right > box.right) steps.scrollLeft += t.right - box.right;
+    const { view, scene } = slides[current].dataset;
+    // aria-disabled, not disabled: a disabled button would drop keyboard focus
+    busy = true;
+    controls.forEach(c => c.setAttribute('aria-disabled', true));
+    try { await (await demo())(view, scene); }
+    finally { busy = false; controls.forEach(c => c.removeAttribute('aria-disabled')); }
+  }
+  tabs.forEach((t, n) => t.addEventListener('click', () => go(n)));
+  // Tab pattern: Left/Right/Home/End move between steps
+  steps.addEventListener('keydown', e => {
+    const n = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (n === undefined || busy) return;
+    e.preventDefault();
+    const i = (n + tabs.length) % tabs.length;
+    tabs[i].focus();
+    go(i);
+  });
+  document.querySelector('.stage .prev').addEventListener('click', () => go(current - 1));
+  document.querySelector('.stage .next').addEventListener('click', () => go(current + 1));
+
+  // Hero screenshot links here: scroll to the steps and run that one (after any step still running)
+  document.querySelectorAll('a[data-step]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    steps.scrollIntoView({ block: 'start' });
+    const run = () => busy ? setTimeout(run, 100) : go(+a.dataset.step);
+    run();
+  }));
+
+  // Run the first step once the tour scrolls into view
+  new IntersectionObserver((entries, io) => {
+    if (entries[0].isIntersecting) { io.disconnect(); go(0); }
+  }, { threshold: 0.4 }).observe(frame);
+})();
+</script>
+</section>
+
+</div>
+
+<div class="wrap">
+<section class="why">
+<div class="kicker">Why</div>
+<h2>Canvas apps deserve real tests</h2>
+<p>Charts, maps, editors, games and dashboards draw everything on a canvas. To a test runner that's a single rectangle: nothing inside it can be selected, clicked by name or inspected. So the usual answer is a hard-coded click at <code>(412, 187)</code> that breaks the next time the layout moves.</p>
+<p>The other options are heavy. You can read the app's internals, decoding pixel data or calling its drawing API, which ties every test to how the app is built. Or you can train a model to recognise what's on screen, which needs training data and setup before the first test runs.</p>
+<p>CanvasGrid takes a third way: it lays a grid over the canvas while the test runs, so any part of it can be targeted without reverse-engineering the app or training anything. It measures the canvas every time, so <code>clickCell(5, 4)</code> keeps meaning the same place at any size.</p>
+<p class="origin">It started with a map test that broke. The tooltips and info panels only showed up in the page after the map was clicked or hovered, and the existing tools couldn't reach them reliably. CanvasGrid was built to click the map by cell and then check what appeared.</p>
+</section>
+
+<section class="more">
+<h2>And the rest</h2>
+<dl>
+<div><dt>Realistic mouse</dt><dd>Hover moves in steps with a small jitter, because many canvas apps only react to real <code>mousemove</code> events.</dd></div>
+<div><dt>Drag and right-click</dt><dd>Drag from one cell to another, double-click and right-click, all by cell.</dd></div>
+<div><dt>Text by row or column</dt><dd>Collect tooltip text from a cell, a row, a column or any rectangle of cells.</dd></div>
+<div><dt>Highlight for humans</dt><dd>Flash an animated outline around a cell while you debug or record a video.</dd></div>
+<div><dt>Typed both ways</dt><dd>Full TypeScript types, with ESM and CommonJS builds.</dd></div>
+</dl>
+</section>
+
+<section class="install" id="start">
+<h2>Get started</h2>
+<p class="callout"><strong>CanvasGrid is still experimental.</strong> Tooltip detection works on DOM tooltips; detecting tooltips by color change is switched off for now. Reading colors with <code>sampleCell</code> may not work on every canvas: WebGL canvases that clear their buffer after drawing can read back blank, and canvases the browser won't let scripts read fall back to a screenshot.</p>
+<p>Needs <a href="https://playwright.dev/">Playwright</a> 1.44 or newer in your project.</p>
+<pre>npm install -D @playwright/test @bisonsoftware/canvas-grid-playwright</pre>
+<p class="file">tests/canvas.spec.ts</p>
+<pre><code>import { test, expect } from '@playwright/test';
+import { CanvasGrid } from '@bisonsoftware/canvas-grid-playwright';
+
+test('pin the Ridge tile', async ({ page }) =&gt; {
+  await page.goto('https://your-canvas-app.example');
+
+  const grid = await new CanvasGrid(page)
+    .locator('canvas')
+    .gridSize(4, 3)
+    .attach();
+
+  await grid.clickCell(3, 2, 'top-right');
+
+  const tip = await grid.hoverCellAndCaptureTooltip(3, 2);
+  expect(tip.text).toContain('Ridge');
+  expect(tip.text).toContain('Pinned');
+});</code></pre>
+<div class="actions">
+<a class="quiet" href="api.html">Read the API &rarr;</a>
+<a class="quiet" href="https://github.com/Bison-Software/CanvasGrid/issues">Found a bug? Open an issue &rarr;</a>
+</div>
+</section>
+</div>
+</main>
+
+<footer><div class="wrap">
+Free software under the <a href="https://github.com/Bison-Software/CanvasGrid/blob/master/LICENSE">GPL-3.0-only</a>. © 2025-2026 <a href="https://bison.software">Bison Software LLC</a>.
+</div></footer>
+</body>
+</html>

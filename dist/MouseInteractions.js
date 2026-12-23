@@ -13,6 +13,31 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
+/** Point inside a cell: the center of one of its 3x3 sub-areas */
+export var CellPosition;
+(function (CellPosition) {
+    CellPosition["TopLeft"] = "top-left";
+    CellPosition["Top"] = "top";
+    CellPosition["TopRight"] = "top-right";
+    CellPosition["Left"] = "left";
+    CellPosition["Center"] = "center";
+    CellPosition["Right"] = "right";
+    CellPosition["BottomLeft"] = "bottom-left";
+    CellPosition["Bottom"] = "bottom";
+    CellPosition["BottomRight"] = "bottom-right";
+})(CellPosition || (CellPosition = {}));
+// Fractions of the cell size. 1/6 and 5/6 stay inside the cell, clear of the border.
+const POSITION_FRACTIONS = {
+    [CellPosition.TopLeft]: [1 / 6, 1 / 6],
+    [CellPosition.Top]: [0.5, 1 / 6],
+    [CellPosition.TopRight]: [5 / 6, 1 / 6],
+    [CellPosition.Left]: [1 / 6, 0.5],
+    [CellPosition.Center]: [0.5, 0.5],
+    [CellPosition.Right]: [5 / 6, 0.5],
+    [CellPosition.BottomLeft]: [1 / 6, 5 / 6],
+    [CellPosition.Bottom]: [0.5, 5 / 6],
+    [CellPosition.BottomRight]: [5 / 6, 5 / 6],
+};
 export class MouseInteractions {
     constructor(page, canvas, grid) {
         this.page = page;
@@ -20,17 +45,21 @@ export class MouseInteractions {
         this.grid = grid;
     }
     /** Get the center coordinates of a grid cell in page pixels */
-    async getCellCenter(col, row) {
+    async getCellCenter(col, row, position = CellPosition.Center) {
+        const fractions = POSITION_FRACTIONS[position];
+        if (!fractions)
+            throw new Error(`unknown cell position "${position}"`);
         const box = await this.canvas.boundingBox();
         if (!box)
             throw new Error('no canvas bbox');
-        const x = box.x + (box.width / this.grid.cols) * (col + 0.5);
-        const y = box.y + (box.height / this.grid.rows) * (row + 0.5);
+        const [fx, fy] = fractions;
+        const x = box.x + (box.width / this.grid.cols) * (col + fx);
+        const y = box.y + (box.height / this.grid.rows) * (row + fy);
         return { x, y };
     }
-    /** Clicks the center of a cell */
-    async clickCell(col, row) {
-        const { x, y } = await this.getCellCenter(col, row);
+    /** Clicks the center of a cell, or a corner or edge of it: 'top-left', 'bottom', ... */
+    async clickCell(col, row, position = CellPosition.Center) {
+        const { x, y } = await this.getCellCenter(col, row, position);
         await this.page.mouse.click(x, y);
     }
     /**

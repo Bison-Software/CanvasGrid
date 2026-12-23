@@ -17,7 +17,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { CanvasGrid, type RGBA, type Grid } from '../../src/CanvasGrid';
 import { GridOverlay } from '../../src/GridOverlay';
-import { MouseInteractions } from '../../src/MouseInteractions';
+import { MouseInteractions, CellPosition } from '../../src/MouseInteractions';
 import { TooltipDetector } from '../../src/TooltipDetector';
 import { ColorSampler } from '../../src/ColorSampler';
 import { GridScanner } from '../../src/GridScanner';
@@ -220,6 +220,34 @@ describe('MouseInteractions', () => {
     });
   });
 
+  describe('clickCell() with a position', () => {
+    // Cell (1,2) spans x 60..110, y 110..160; positions sit at 1/6, 1/2, 5/6 of the cell
+    test.each([
+      [CellPosition.TopLeft, 60 + 50 / 6, 110 + 50 / 6],
+      [CellPosition.Top, 85, 110 + 50 / 6],
+      [CellPosition.Center, 85, 135],
+      [CellPosition.Right, 60 + 250 / 6, 135],
+      [CellPosition.BottomRight, 60 + 250 / 6, 110 + 250 / 6],
+    ])('should click %s of the cell', async (position, x, y) => {
+      await mouseInteractions.clickCell(1, 2, position);
+
+      const [cx, cy] = mockPage.mouse.click.mock.calls[0];
+      expect(cx).toBeCloseTo(x);
+      expect(cy).toBeCloseTo(y);
+    });
+
+    test('should accept the enum string value', async () => {
+      await mouseInteractions.clickCell(1, 2, 'bottom-left');
+      const [cx, cy] = mockPage.mouse.click.mock.calls[0];
+      expect(cx).toBeCloseTo(60 + 50 / 6);
+      expect(cy).toBeCloseTo(110 + 250 / 6);
+    });
+
+    test('should reject an unknown position', async () => {
+      await expect(mouseInteractions.clickCell(1, 2, 'middle' as CellPosition)).rejects.toThrow('unknown cell position');
+    });
+  });
+
   describe('hoverCell()', () => {
     test('should move mouse to cell center with default options', async () => {
       mockPage.evaluate.mockResolvedValue({ x: 0, y: 0 });
@@ -291,6 +319,7 @@ describe('TooltipDetector', () => {
   describe('hoverCellAndCaptureTooltip()', () => {
     test('should hover and capture visible tooltip', async () => {
       const mockTooltip = {
+        count: vi.fn().mockResolvedValue(1),
         isVisible: vi.fn().mockResolvedValue(true),
         textContent: vi.fn().mockResolvedValue('Test tooltip'),
         innerHTML: vi.fn().mockResolvedValue('<span>Test tooltip</span>')
@@ -350,7 +379,7 @@ describe('TooltipDetector', () => {
         boundingBox: vi.fn().mockResolvedValue({ x: 10, y: 10, width: 100, height: 50 })
       };
 
-      mockPage.locator.mockReturnValue(mockTooltip);
+      mockPage.locator.mockReturnValue({ first: vi.fn().mockReturnValue(mockTooltip) });
 
       const result = await tooltipDetector.waitForTooltip();
 
@@ -522,6 +551,24 @@ describe('GridScanner', () => {
       expect(result.cellsWithTooltips).toBe(6); // All cells have tooltips in this mock
       expect(result.summary.hasAnyTooltips).toBe(true);
     });
+
+    test('should hover every cell with default options', async () => {
+      mockTooltipDetector.getVisibleTooltips.mockResolvedValue([{ selector: '.tooltip', index: 0, text: 'hi' }]);
+
+      const result = await gridScanner.scanAllCellsForTooltips();
+
+      expect(mockMouseInteractions.hoverCell).toHaveBeenCalledTimes(6);
+      expect(result.summary.hasAnyTooltips).toBe(true);
+      expect(result.failedCells).toBe(0);
+    });
+
+    test('should count cells whose hover failed', async () => {
+      mockMouseInteractions.hoverCell.mockRejectedValue(new Error('no canvas bbox'));
+
+      const result = await gridScanner.scanAllCellsForTooltips();
+
+      expect(result.failedCells).toBe(6);
+    });
   });
 
   describe('hasAnyTooltips()', () => {
@@ -550,9 +597,35 @@ describe('GridScanner', () => {
 
       expect(result.found).toBe(false);
     });
+
+    test('should still hover when color sampling fails', async () => {
+      mockColorSampler.sampleCell.mockRejectedValue(new Error('tainted'));
+      mockTooltipDetector.getVisibleTooltips.mockResolvedValue([{ selector: '.tooltip', index: 0, text: 'hi' }]);
+
+      const result = await gridScanner.hasAnyTooltips();
+
+      expect(result.found).toBe(true);
+    });
+
+    test('should sample cells across the whole grid, including the bottom rows', async () => {
+      const big = new GridScanner(mockPage as any, { cols: 14, rows: 10 }, mockMouseInteractions, mockTooltipDetector, mockColorSampler);
+
+      await big.hasAnyTooltips();
+
+      const rows = mockMouseInteractions.hoverCell.mock.calls.map((c: any[]) => c[1]);
+      expect(rows).toHaveLength(20);
+      expect(Math.max(...rows)).toBeGreaterThanOrEqual(8);
+    });
   });
 
   describe('selectCellsAndExtractText()', () => {
+    test('should report 0 cells for a region outside the grid', async () => {
+      const result = await gridScanner.selectCellsAndExtractText({ startCol: 0, startRow: 99, endCol: 2, endRow: 99 });
+
+      expect(result.totalCells).toBe(0);
+      expect(result.textContent).toHaveLength(0);
+    });
+
     test('should extract text from cell region', async () => {
       mockPage.waitForTimeout.mockResolvedValue(undefined);
       mockPage.mouse.move.mockResolvedValue(undefined);

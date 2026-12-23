@@ -36,7 +36,7 @@ export class ColorSampler {
         if (!handle) throw new Error('canvas not found');
 
         // try direct read (fast & exact)
-        const rgba = await this.page.evaluate(([c, grid, cell]) => new Promise<[number, number, number, number]>(resolve => {
+        const rgba = await this.page.evaluate(([c, grid, cell]) => new Promise<[number, number, number, number]>((resolve, reject) => {
             const can = c as HTMLCanvasElement;
             const gridConfig = grid as { cols: number; rows: number };
             const cellPos = cell as { col: number; row: number };
@@ -58,21 +58,27 @@ export class ColorSampler {
             const gl = (can.getContext('webgl2') || can.getContext('webgl')) as WebGL2RenderingContext | WebGLRenderingContext | null;
             if (gl) {
                 requestAnimationFrame(() => {
-                    const px = new Uint8Array(4);
-                    resolve(avg((x, y) => {
-                        // invert Y for GL framebuffer
-                        gl.readPixels(x, can.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-                        return [px[0], px[1], px[2], px[3]];
-                    }));
+                    try {
+                        const px = new Uint8Array(4);
+                        resolve(avg((x, y) => {
+                            // invert Y for GL framebuffer
+                            gl.readPixels(x, can.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                            return [px[0], px[1], px[2], px[3]];
+                        }));
+                    } catch (e) { reject(e); }
                 });
                 return;
             }
             const ctx = can.getContext('2d') as CanvasRenderingContext2D | null;
             requestAnimationFrame(() => {
-                resolve(avg((x, y) => {
-                    const d = ctx!.getImageData(x, y, 1, 1).data;
-                    return [d[0], d[1], d[2], d[3]];
-                }));
+                // A throw inside rAF would leave the promise pending forever (e.g. a CORS-tainted
+                // canvas); reject so the screenshot fallback below takes over.
+                try {
+                    resolve(avg((x, y) => {
+                        const d = ctx!.getImageData(x, y, 1, 1).data;
+                        return [d[0], d[1], d[2], d[3]];
+                    }));
+                } catch (e) { reject(e); }
             });
         }), [handle, this.grid, { col, row }]).catch(() => null);
 

@@ -28,7 +28,7 @@ class ColorSampler {
         if (!handle)
             throw new Error('canvas not found');
         // try direct read (fast & exact)
-        const rgba = await this.page.evaluate(([c, grid, cell]) => new Promise(resolve => {
+        const rgba = await this.page.evaluate(([c, grid, cell]) => new Promise((resolve, reject) => {
             const can = c;
             const gridConfig = grid;
             const cellPos = cell;
@@ -53,21 +53,33 @@ class ColorSampler {
             const gl = (can.getContext('webgl2') || can.getContext('webgl'));
             if (gl) {
                 requestAnimationFrame(() => {
-                    const px = new Uint8Array(4);
-                    resolve(avg((x, y) => {
-                        // invert Y for GL framebuffer
-                        gl.readPixels(x, can.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-                        return [px[0], px[1], px[2], px[3]];
-                    }));
+                    try {
+                        const px = new Uint8Array(4);
+                        resolve(avg((x, y) => {
+                            // invert Y for GL framebuffer
+                            gl.readPixels(x, can.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                            return [px[0], px[1], px[2], px[3]];
+                        }));
+                    }
+                    catch (e) {
+                        reject(e);
+                    }
                 });
                 return;
             }
             const ctx = can.getContext('2d');
             requestAnimationFrame(() => {
-                resolve(avg((x, y) => {
-                    const d = ctx.getImageData(x, y, 1, 1).data;
-                    return [d[0], d[1], d[2], d[3]];
-                }));
+                // A throw inside rAF would leave the promise pending forever (e.g. a CORS-tainted
+                // canvas); reject so the screenshot fallback below takes over.
+                try {
+                    resolve(avg((x, y) => {
+                        const d = ctx.getImageData(x, y, 1, 1).data;
+                        return [d[0], d[1], d[2], d[3]];
+                    }));
+                }
+                catch (e) {
+                    reject(e);
+                }
             });
         }), [handle, this.grid, { col, row }]).catch(() => null);
         if (rgba)

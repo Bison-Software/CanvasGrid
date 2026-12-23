@@ -3,6 +3,20 @@ export type Grid = {
     cols: number;
     rows: number;
 };
+/** Point inside a cell: the center of one of its 3x3 sub-areas */
+export declare enum CellPosition {
+    TopLeft = "top-left",
+    Top = "top",
+    TopRight = "top-right",
+    Left = "left",
+    Center = "center",
+    Right = "right",
+    BottomLeft = "bottom-left",
+    Bottom = "bottom",
+    BottomRight = "bottom-right"
+}
+/** A CellPosition, or its string value: CellPosition.TopLeft or 'top-left' */
+export type CellPositionLike = CellPosition | `${CellPosition}`;
 export declare class MouseInteractions {
     private page;
     private canvas;
@@ -10,8 +24,8 @@ export declare class MouseInteractions {
     constructor(page: Page, canvas: Locator, grid: Grid);
     /** Get the center coordinates of a grid cell in page pixels */
     private getCellCenter;
-    /** Clicks the center of a cell */
-    clickCell(col: number, row: number): Promise<void>;
+    /** Clicks the center of a cell, or a corner or edge of it: 'top-left', 'bottom', ... */
+    clickCell(col: number, row: number, position?: CellPositionLike): Promise<void>;
     /**
      * Hovers over the center of a cell using realistic mouse movement
      * Canvas elements often need more realistic mouse hover simulation

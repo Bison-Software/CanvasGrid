@@ -14,10 +14,11 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 import { GridOverlay } from './GridOverlay.js';
-import { MouseInteractions } from './MouseInteractions.js';
+import { MouseInteractions, CellPosition } from './MouseInteractions.js';
 import { TooltipDetector } from './TooltipDetector.js';
 import { ColorSampler } from './ColorSampler.js';
 import { GridScanner } from './GridScanner.js';
+export { CellPosition };
 const DEFAULT_GRID = { cols: 8, rows: 6 };
 export class CanvasGrid {
     constructor(page) {
@@ -75,9 +76,9 @@ export class CanvasGrid {
         await this.gridOverlay.setInteractive(on);
         return this;
     }
-    /** Clicks the center of a cell */
-    async clickCell(col, row) {
-        await this.mouseInteractions.clickCell(col, row);
+    /** Clicks the center of a cell, or a corner or edge of it: 'top-left', 'bottom', ... */
+    async clickCell(col, row, position) {
+        await this.mouseInteractions.clickCell(col, row, position);
     }
     /**
      * Hovers over the center of a cell using realistic mouse movement
@@ -190,8 +191,7 @@ export class CanvasGrid {
     get grid() { return this._grid; }
     /** Detach the grid overlay from the canvas */
     async detach() {
-        const canvas = await this.canvas();
-        // Remove overlay by id
+        // Remove overlay by id (works even if the app already removed the canvas)
         await this.page.evaluate((overlayId) => {
             const overlay = document.getElementById(overlayId);
             if (overlay && overlay.parentNode) {

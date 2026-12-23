@@ -15,23 +15,29 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.TooltipDetector = void 0;
+exports.TooltipDetector = exports.DEFAULT_TOOLTIP_SELECTORS = void 0;
+/**
+ * Selectors for elements that ARE tooltips. `[data-tooltip]` is deliberately absent: it marks the
+ * element that HAS a tooltip (a button, a link), which is always visible and caused false positives.
+ */
+exports.DEFAULT_TOOLTIP_SELECTORS = [
+    '[role="tooltip"]',
+    '.tooltip',
+    '.hover-info',
+    '.chart-tooltip',
+    '.data-tooltip',
+    '.tippy-content',
+    '.d3-tip'
+];
+/** First VISIBLE match: libraries often keep hidden tooltip instances in the DOM */
+const visible = (selector) => `${selector} >> visible=true`;
 class TooltipDetector {
     constructor(page) {
         this.page = page;
     }
     /** Hovers over a cell and waits for/captures any tooltips that appear */
     async hoverCellAndCaptureTooltip(hoverFn, col, row, options) {
-        const { waitTime = 500, tooltipSelectors = [
-            '[role="tooltip"]',
-            '.tooltip',
-            '.hover-info',
-            '.chart-tooltip',
-            '.data-tooltip',
-            '[data-tooltip]',
-            '.tippy-content',
-            '.d3-tip'
-        ], captureScreenshot = false } = options || {};
+        const { waitTime = 500, tooltipSelectors = exports.DEFAULT_TOOLTIP_SELECTORS, captureScreenshot = false } = options || {};
         // Hover over the cell with enhanced hover behavior for canvas
         await hoverFn(col, row, {
             moveSteps: 3,
@@ -44,17 +50,13 @@ class TooltipDetector {
         // Check for tooltips using various selectors
         for (const selector of tooltipSelectors) {
             try {
-                const tooltip = this.page.locator(selector);
-                const count = await tooltip.count();
-                if (count > 0) {
-                    const isVisible = await tooltip.first().isVisible();
-                    if (isVisible) {
-                        tooltipInfo.visible = true;
-                        tooltipInfo.selector = selector;
-                        tooltipInfo.text = await tooltip.first().textContent() || undefined;
-                        tooltipInfo.html = await tooltip.first().innerHTML() || undefined;
-                        break;
-                    }
+                const tooltip = this.page.locator(visible(selector)).first();
+                if (await tooltip.count() > 0) {
+                    tooltipInfo.visible = true;
+                    tooltipInfo.selector = selector;
+                    tooltipInfo.text = await tooltip.textContent() || undefined;
+                    tooltipInfo.html = await tooltip.innerHTML() || undefined;
+                    break;
                 }
             }
             catch (e) {
@@ -93,19 +95,10 @@ class TooltipDetector {
     }
     /** Wait for and capture any visible tooltips/overlays on the page */
     async waitForTooltip(options) {
-        const { timeout = 3000, tooltipSelectors = [
-            '[role="tooltip"]',
-            '.tooltip',
-            '.hover-info',
-            '.chart-tooltip',
-            '.data-tooltip',
-            '[data-tooltip]',
-            '.tippy-content',
-            '.d3-tip'
-        ] } = options || {};
+        const { timeout = 3000, tooltipSelectors = exports.DEFAULT_TOOLTIP_SELECTORS } = options || {};
         for (const selector of tooltipSelectors) {
             try {
-                const tooltip = this.page.locator(selector);
+                const tooltip = this.page.locator(visible(selector)).first();
                 await tooltip.waitFor({ state: 'visible', timeout: timeout / tooltipSelectors.length });
                 return {
                     selector,
@@ -123,16 +116,7 @@ class TooltipDetector {
     }
     /** Get all currently visible tooltips/overlays */
     async getVisibleTooltips(tooltipSelectors) {
-        const selectors = tooltipSelectors || [
-            '[role="tooltip"]',
-            '.tooltip',
-            '.hover-info',
-            '.chart-tooltip',
-            '.data-tooltip',
-            '[data-tooltip]',
-            '.tippy-content',
-            '.d3-tip'
-        ];
+        const selectors = tooltipSelectors || exports.DEFAULT_TOOLTIP_SELECTORS;
         const tooltips = [];
         for (const selector of selectors) {
             try {

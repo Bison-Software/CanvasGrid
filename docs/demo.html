@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo canvas · CanvasGrid</title>
+<meta name="description" content="A canvas dashboard with hover tooltips and corner pin buttons, and a canvas map of Sioux Falls ZIP code areas (U.S. Census data, sample store numbers), used to demonstrate CanvasGrid.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+<script>if (window !== top) document.documentElement.classList.add('embed'); // shown inside the home page</script>
+<style>
+:root{--paper:#FAF3E1;--ink:#0D3153;--muted:#46607A;--rule:#E6DBC0;--accent:#2468A8;--panel:#F1E7CD;--tile:#FFFBF1;--bar:#9DBFE0;
+  --map-ground:#F6EEDB;--map-fill:#2468A8;--map-road:rgba(13,49,83,.22);--map-road-major:rgba(13,49,83,.5);--map-river:#6E9CC9;--map-border:#0D3153;
+  --game-ground:#C9B98F;--game-bison:#6B4A2E;--game-bison-head:#4A321F;
+  --sans:Archivo,system-ui,-apple-system,sans-serif}
+[data-theme=dark]{--paper:#0A2239;--ink:#FAF3E1;--muted:#B9C7D4;--rule:#24476A;--accent:#7DB4E6;--panel:#0F2D4A;--tile:#16395C;--bar:#3E6A94;--map-ground:#0B2540;--map-fill:#7DB4E6;--map-road:rgba(250,243,225,.2);--map-road-major:rgba(250,243,225,.5);--map-river:#3F7FBF;--map-border:#FAF3E1;--game-ground:#24476A;--game-bison:#C89B6D;--game-bison-head:#A87A4C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);padding-bottom:48px}
+h1{font-size:20px;margin:0 0 4px}
+p{margin:0 0 18px;color:var(--muted);font-size:14px}
+.layout{display:flex;flex-wrap:wrap;gap:24px;align-items:stretch}
+#stage{position:relative;display:inline-block;max-width:100%}
+canvas{display:block;width:620px;max-width:100%;height:auto;border:1px solid var(--rule);border-radius:10px;background:var(--panel)}
+.chart-tooltip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);padding:8px 12px;border-radius:6px;font-size:13px;white-space:nowrap;display:none;z-index:10;box-shadow:0 8px 24px -8px rgba(0,0,0,.4)}
+.chart-tooltip b{display:block;font-size:14px}
+#output{flex:1;min-width:0;margin:0;overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;min-width:min(400px,100%)}
+#output:empty{display:none}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px}
+.run[hidden]{display:none}
+.run span{font-size:14px;color:var(--muted);margin-right:4px}
+.run button{font:600 14px var(--sans);color:var(--paper);background:var(--ink);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+.run button::before{content:"\25B6\FE0E  ";font-size:11px}
+.run button#reset{background:none;color:var(--ink);border:1px solid var(--rule)}
+.run button#reset::before{content:none}
+.run button:disabled{opacity:.45;cursor:wait}
+#cursor{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:2147483647;transition:transform .12s linear}
+.dot{position:fixed;width:10px;height:10px;border-radius:50%;background:#d43c2a;border:2px solid #fff;pointer-events:none;z-index:2147483646}
+.views{display:inline-flex;gap:2px;padding:3px;margin:0 0 14px;border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+.views button{font:600 14px var(--sans);color:var(--muted);background:none;border:0;border-radius:6px;padding:6px 14px;cursor:pointer}
+.views button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(13,49,83,.15)}
+.views button:disabled{cursor:wait}
+body:not([data-view=dashboard]) [data-for=dashboard],body:not([data-view=map]) [data-for=map],body:not([data-view=game]) [data-for=game]{display:none}
+.info-panel{position:absolute;top:12px;right:12px;width:220px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;box-shadow:0 12px 32px -12px rgba(0,0,0,.45);font-size:14px}
+.info-panel[hidden]{display:none}
+.info-panel .name{font-weight:700;font-size:15px;margin:0 22px 6px 0}
+.info-panel .stats{color:var(--muted)}
+.info-panel .close{position:absolute;top:8px;right:8px;width:24px;height:24px;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+@media (max-width:520px){#output{white-space:pre-wrap;overflow-wrap:anywhere}.info-panel{top:8px;right:8px;width:170px;padding:10px 12px;font-size:13px}.info-panel .name{font-size:14px}}
+.embed nav,.embed .views,.embed .run{display:none!important}
+.embed body{padding:0}
+.embed .wrap{max-width:none;padding:0}
+</style>
+</head>
+<body data-view="dashboard">
+<div class="wrap">
+<nav aria-label="Main"><a class="brand" href="./"><img src="icon.svg" alt="">CanvasGrid</a>
+<span class="links"><a href="./#features">Demo</a><a href="./#start">Get started</a><a href="api.html">API</a></span><button class="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</nav>
+<div class="views" role="tablist" aria-label="Demo canvas">
+<button type="button" role="tab" aria-selected="true" data-view="dashboard">Dashboard</button>
+<button type="button" role="tab" aria-selected="false" data-view="map">Map</button>
+<button type="button" role="tab" aria-selected="false" data-view="game">Game</button>
+</div>
+<h1 id="title">Regional sales</h1>
+<p id="hint">Hover a tile for its numbers. The pin in each tile's top-right corner keeps it on top.</p>
+<div class="run" id="run" hidden>
+<span>Run CanvasGrid on this page:</span>
+<button data-scene="overlay">Attach overlay</button>
+<button data-scene="hover" data-for="dashboard">Hover a tile</button>
+<button data-scene="corner" data-for="dashboard">Click corners</button>
+<button data-scene="scan" data-for="dashboard">Scan every cell</button>
+<button data-scene="region" data-for="map">Click a region</button>
+<button data-scene="mapscan" data-for="map">Scan the map</button>
+<button data-scene="play" data-for="game">Let CanvasGrid play</button>
+<button id="reset">Reset</button>
+</div>
+<svg id="cursor" width="20" height="24" viewBox="0 0 20 24" aria-hidden="true"><path d="M1 1v19l5-5 4 8 3-1.5-4-8h7z" fill="#211d17" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<div class="layout">
+<div id="stage">
+<canvas id="board" width="760" height="520" aria-label="Sales dashboard drawn on a canvas, 4 by 3 tiles"></canvas>
+<div class="chart-tooltip" id="tip" role="tooltip"></div>
+<div class="info-panel" id="panel" hidden><button class="close" type="button" aria-label="Close">&times;</button><div class="name"></div><div class="stats"></div></div>
+</div>
+<pre id="output"></pre>
+</div>
+</div>
+<script>
+const COLS = 4, ROWS = 3;
+const regions = ['North','South','East','West','Coast','Lakes','Plains','Hills','Delta','Harbor','Valley','Ridge'];
+const values = [42, 77, 31, 64, 88, 23, 55, 70, 36, 92, 48, 59];
+const pinned = new Set([1]);
+const canvas = document.getElementById('board'), ctx = canvas.getContext('2d'), tip = document.getElementById('tip');
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const tw = canvas.width / COLS, th = canvas.height / ROWS, pad = 10, pinSize = 18;
+
+function pinBox(i) {
+  const x = (i % COLS) * tw, y = Math.floor(i / COLS) * th;
+  return { x: x + tw - pad - pinSize - 6, y: y + pad + 6, s: pinSize };
+}
+
+function drawDashboard() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  regions.forEach((name, i) => {
+    const x = (i % COLS) * tw + pad, y = Math.floor(i / COLS) * th + pad, w = tw - pad * 2, h = th - pad * 2;
+    ctx.fillStyle = css('--tile'); ctx.strokeStyle = pinned.has(i) ? css('--accent') : css('--rule'); ctx.lineWidth = pinned.has(i) ? 2 : 1;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = css('--muted'); ctx.font = '13px ' + css('--sans'); ctx.fillText(name, x + 14, y + 26);
+    ctx.fillStyle = css('--ink'); ctx.font = '600 26px ' + css('--sans'); ctx.fillText('$' + values[i] + 'k', x + 14, y + 60);
+    const bars = 7;
+    for (let b = 0; b < bars; b++) {
+      const v = 0.3 + 0.7 * Math.abs(Math.sin(i * 1.7 + b * 0.9));
+      const bh = v * (h - 100), bw = (w - 28) / bars - 4;
+      ctx.fillStyle = b === bars - 1 ? css('--accent') : css('--bar');
+      ctx.fillRect(x + 14 + b * (bw + 4), y + h - 14 - bh, bw, bh);
+    }
+    const p = pinBox(i);
+    ctx.beginPath(); ctx.arc(p.x + p.s / 2, p.y + p.s / 2, p.s / 2, 0, Math.PI * 2);
+    if (pinned.has(i)) { ctx.fillStyle = css('--accent'); ctx.fill(); }
+    else { ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1.5; ctx.stroke(); }
+  });
+}
+
+function tileAt(e) {
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) * canvas.width / r.width, y = (e.clientY - r.top) * canvas.height / r.height;
+  return { i: Math.floor(y / th) * COLS + Math.floor(x / tw), x, y };
+}
+
+canvas.addEventListener('mousemove', e => {
+  let html;
+  if (view === 'game') return;
+  if (view === 'map') {
+    const m = MAP[mapAt(e)];
+    if (!m) { tip.style.display = 'none'; return; }
+    html = `<b>${m.name}</b> ${m.stores} stores · ${m.target}% of target`;
+  } else {
+    const { i } = tileAt(e);
+    if (i < 0 || i >= regions.length) return;
+    html = `<b>${regions[i]}</b> $${values[i]}k this quarter${pinned.has(i) ? ' · Pinned' : ''}`;
+  }
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  // Position in CSS pixels; the canvas may be displayed smaller than its 760x520 bitmap
+  const r = canvas.getBoundingClientRect();
+  tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 170) + 'px';
+  tip.style.top = (e.clientY - r.top + 14) + 'px';
+});
+canvas.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+canvas.addEventListener('click', e => {
+  if (view === 'game') return gameClick(e);
+  if (view === 'map') return openPanel(mapAt(e));
+  const { i, x, y } = tileAt(e), p = pinBox(i);
+  if (x >= p.x - 4 && x <= p.x + p.s + 4 && y >= p.y - 4 && y <= p.y + p.s + 4) {
+    pinned.has(i) ? pinned.delete(i) : pinned.add(i);
+    draw();
+  }
+});
+
+// ---- Map view: Sioux Falls, SD, drawn the way map libraries draw on a canvas ----
+// Geometry comes from map-data.js (Census data), loaded the first time the map is shown.
+// Store counts are sample data, made up for the demo.
+const SAMPLE = { 57103: [42, 71], 57104: [77, 83], 57105: [31, 64], 57106: [88, 77], 57107: [23, 58], 57108: [55, 72], 57110: [70, 80] };
+let MAP = [], selected = -1, view = 'dashboard', mapData = null;
+const panel = document.getElementById('panel');
+
+function loadMap() {
+  return mapData ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'map-data.js';
+    script.onload = () => {
+      MAP = SIOUX_FALLS.zips.map(z => {
+        const path = new Path2D();
+        let area = 0, cx = 0, cy = 0, big = 0;
+        for (const r of z.rings) {
+          path.moveTo(r[0], r[1]);
+          for (let i = 2; i < r.length; i += 2) path.lineTo(r[i], r[i + 1]);
+          path.closePath();
+          // label at the centroid of the largest ring
+          let a = 0, x = 0, y = 0;
+          for (let i = 0; i < r.length - 2; i += 2) {
+            const c = r[i] * r[i + 3] - r[i + 2] * r[i + 1];
+            a += c; x += (r[i] + r[i + 2]) * c; y += (r[i + 1] + r[i + 3]) * c;
+          }
+          area += Math.abs(a / 2);
+          if (Math.abs(a) > big) { big = Math.abs(a); cx = x / (3 * a); cy = y / (3 * a); }
+        }
+        const [stores, target] = SAMPLE[z.zip];
+        return { name: z.zip, path, area, x: cx, y: cy, stores, target };
+      });
+      resolve();
+    };
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+
+function strokeLines(lines, width, color) {
+  ctx.beginPath();
+  for (const l of lines) { ctx.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) ctx.lineTo(l[i], l[i + 1]); }
+  ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke();
+}
+
+function drawMap() {
+  if (!MAP.length) return;
+  const { roads, river, falls } = SIOUX_FALLS;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.fillStyle = css('--map-ground'); ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const max = Math.max(...MAP.map(m => m.stores));
+  [...MAP].sort((a, b) => b.area - a.area).forEach(m => {
+    ctx.globalAlpha = (MAP.indexOf(m) === selected ? 0.25 : 0) + 0.12 + 0.4 * m.stores / max;
+    ctx.fillStyle = css('--map-fill');
+    ctx.fill(m.path);
+  });
+  ctx.globalAlpha = 1;
+  strokeLines(roads.local, 0.7, css('--map-road'));
+  strokeLines(roads.secondary, 1.6, css('--map-road-major'));
+  strokeLines(roads.primary, 2.6, css('--map-road-major'));
+  strokeLines(river, 3, css('--map-river'));
+  ctx.lineWidth = 2; ctx.strokeStyle = css('--map-border');
+  MAP.forEach(m => ctx.stroke(m.path));
+  if (MAP[selected]) { ctx.lineWidth = 4; ctx.strokeStyle = css('--accent'); ctx.stroke(MAP[selected].path); }
+  // Falls Park
+  ctx.beginPath(); ctx.arc(falls[0], falls[1], 4, 0, Math.PI * 2);
+  ctx.fillStyle = css('--accent'); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = css('--paper'); ctx.stroke();
+  label('Falls Park', falls[0] + 9, falls[1] + 4, '600 11px', 'start');
+  MAP.forEach(m => label(m.name, m.x, m.y + 5, '700 15px', 'center'));
+}
+
+function label(text, x, y, font, align) {
+  ctx.font = font + ' ' + css('--sans'); ctx.textAlign = align;
+  ctx.lineWidth = 4; ctx.strokeStyle = css('--map-ground'); ctx.strokeText(text, x, y);
+  ctx.fillStyle = css('--ink'); ctx.fillText(text, x, y);
+  ctx.textAlign = 'start';
+}
+
+function mapAt(e) {
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) * canvas.width / r.width, y = (e.clientY - r.top) * canvas.height / r.height;
+  // smallest first, so an area inside another wins
+  const hit = [...MAP].sort((a, b) => a.area - b.area).find(m => ctx.isPointInPath(m.path, x, y));
+  return hit ? MAP.indexOf(hit) : -1;
+}
+
+function openPanel(i) {
+  selected = i;
+  const m = MAP[i];
+  panel.hidden = !m;
+  if (m) {
+    panel.querySelector('.name').textContent = `ZIP ${m.name} · Sioux Falls`;
+    panel.querySelector('.stats').textContent = `${m.stores} stores · ${m.target}% of target`;
+  }
+  draw();
+}
+panel.querySelector('.close').addEventListener('click', () => openPanel(-1));
+
+const VIEWS = {
+  dashboard: ['Regional sales', "Hover a tile for its numbers. The pin in each tile's top-right corner keeps it on top.", 'Sales dashboard drawn on a canvas, 4 by 3 tiles'],
+  game: ['Prairie run', 'Click or press Space to jump, and again in the air for a double jump. Clear the rocks and gaps, grab the coins.', 'A side-scrolling game drawn on a canvas: a bison runs and jumps over rocks and gaps'],
+  map: ['Sioux Falls, SD', 'Hover a ZIP code area for its numbers (sample data). Click it to open its info panel, like a map app would.', 'Map of Sioux Falls ZIP code areas and streets drawn on a canvas'],
+};
+function setView(v) {
+  view = v;
+  document.body.dataset.view = v;
+  document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
+  const [title, hint, label] = VIEWS[v];
+  document.getElementById('title').textContent = title;
+  document.getElementById('hint').textContent = hint;
+  canvas.setAttribute('aria-label', label);
+  tip.style.display = 'none';
+  selected = -1; panel.hidden = true;
+  stopGame();
+  if (v === 'map') loadMap().then(draw);
+  draw();
+  dispatchEvent(new Event('viewchange'));
+}
+document.querySelectorAll('.views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+// ---- Game view: a side-scrolling runner. Rocks, gaps and coins exist only as pixels. ----
+// Click (or Space) to jump, again in the air for a double jump.
+const G = { ground: 440, px: 124, pw: 50, ph: 44, gravity: 2400, jump: 900, jump2: 720 };
+const game = { state: 'ready', best: {}, player: 'You', raf: 0, hintAt: 0 };
+
+function resetRun(player) {
+  Object.assign(game, {
+    state: 'running', player, y: G.ground, vy: 0, air: false, doubled: false,
+    speed: 300, dist: 0, coins: 0, t: 0, nextAt: 380, items: [],
+    clouds: [[120, 70], [430, 110], [650, 55]], last: performance.now(),
+  });
+}
+
+function spawn() {
+  const x = canvas.width + 20, r = Math.random();
+  if (r < 0.45) {
+    const w = 30 + Math.random() * 14, h = 32 + Math.random() * 12;
+    game.items.push({ type: 'rock', x, w, h });
+    if (Math.random() < 0.5) game.items.push({ type: 'coin', x: x + w / 2, y: G.ground - h - 110 });
+  } else if (r < 0.75) {
+    game.items.push({ type: 'gap', x, w: 60 + Math.random() * 30 });
+  } else {
+    const w = 150 + Math.random() * 60;
+    game.items.push({ type: 'platform', x, w, y: 300 });
+    for (let c = 0; c < 3; c++) game.items.push({ type: 'coin', x: x + 30 + c * (w - 60) / 2, y: 268 });
+  }
+  game.nextAt = 300 + Math.random() * 220 + game.speed * 0.3;
+}
+
+// Falls when the middle of the bison is over a gap
+function overGap(x0, x1) {
+  const mid = (x0 + x1) / 2;
+  return game.items.some(g => g.type === 'gap' && mid > g.x && mid < g.x + g.w);
+}
+
+function step(now) {
+  const dt = Math.min((now - game.last) / 1000, 1 / 30);
+  game.last = now; game.t += dt;
+  game.speed = Math.min(300 + game.t * 7, 540);
+  const dx = game.speed * dt;
+  game.dist += dx;
+  if ((game.nextAt -= dx) <= 0) spawn();
+  game.items.forEach(it => (it.x -= dx));
+  game.items = game.items.filter(it => it.x + (it.w ?? 20) > -40 && !it.taken);
+  game.clouds.forEach(c => { c[0] -= dx * 0.2; if (c[0] < -80) c[0] = canvas.width + 60; });
+
+  // Vertical movement: land on platforms from above, on the ground unless over a gap
+  const x0 = G.px, x1 = G.px + G.pw, prev = game.y;
+  game.vy += G.gravity * dt;
+  game.y += game.vy * dt;
+  // Below the ground line means it is already in a hole: no snapping back up
+  let floor = overGap(x0, x1) || prev > G.ground + 1 ? Infinity : G.ground;
+  for (const p of game.items) if (p.type === 'platform' && x1 > p.x && x0 < p.x + p.w && prev <= p.y + 1) floor = Math.min(floor, p.y);
+  if (game.y >= floor) { game.y = floor; game.vy = 0; game.air = false; game.doubled = false; }
+  else game.air = true;
+
+  const top = game.y - G.ph;
+  for (const it of game.items) {
+    if (it.type === 'rock' && x1 - 4 > it.x && x0 + 4 < it.x + it.w && game.y > G.ground - it.h + 4) return endRun('Hit a rock');
+    if (it.type === 'coin' && Math.abs(it.x - (x0 + x1) / 2) < 26 && it.y > top - 10 && it.y < game.y + 10) { it.taken = true; game.coins++; }
+  }
+  if (game.y > G.ground + G.ph + 16) return endRun('Fell in a hole');
+}
+
+function jump() {
+  if (!game.air) { game.vy = -G.jump; game.air = true; }
+  else if (!game.doubled) { game.vy = -G.jump2; game.doubled = true; }
+}
+
+function loop(now) {
+  if (game.state !== 'running' || view !== 'game') return;
+  step(now);
+  drawGame();
+  if (now - game.hintAt > 100) { game.hintAt = now; gameHint(); }
+  game.raf = requestAnimationFrame(loop);
+}
+
+const meters = () => Math.floor((game.dist ?? 0) / 40);
+
+function endRun(cause) {
+  game.state = 'over'; game.cause = cause;
+  game.best[game.player] = Math.max(game.best[game.player] ?? 0, meters());
+  drawGame(); gameHint();
+}
+
+function gameHint() {
+  const best = Object.entries(game.best).map(([who, m]) => `${who} ${m} m`).join(' · ');
+  document.getElementById('hint').textContent = game.state === 'running'
+    ? `Running · ${meters()} m · ${game.coins} coins`
+    : best ? `Best: ${best}. Click the canvas or press Space to run.` : VIEWS.game[1];
+}
+
+function drawBison(x, y) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(1.4, 1.4);
+  const legs = game.air ? 0 : Math.sin((game.dist ?? 0) / 9) * 3;
+  const body = css('--game-bison'), mane = css('--game-bison-head');
+  ctx.fillStyle = body;
+  ctx.fillRect(4, -7, 4, 7 + legs); ctx.fillRect(13, -7, 4, 7 - legs);       // back legs
+  ctx.beginPath(); ctx.roundRect(0, -22, 22, 16, 7); ctx.fill();               // hindquarters
+  ctx.beginPath(); ctx.moveTo(-3, -18); ctx.lineTo(1, -16); ctx.stroke();      // tail
+  ctx.fillStyle = mane;
+  ctx.fillRect(20, -7, 4, 7 - legs); ctx.fillRect(27, -7, 4, 7 + legs);       // front legs
+  ctx.beginPath(); ctx.ellipse(24, -18, 12, 13, -0.2, 0, Math.PI * 2); ctx.fill(); // shaggy hump and shoulders
+  ctx.beginPath(); ctx.roundRect(29, -18, 11, 12, 4); ctx.fill();               // head, low
+  ctx.beginPath(); ctx.moveTo(31, -7); ctx.lineTo(34, -1); ctx.lineTo(37, -7); ctx.fill(); // beard
+  ctx.strokeStyle = css('--paper'); ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(33, -17); ctx.quadraticCurveTo(31, -23, 35, -24); ctx.stroke(); // horn
+  ctx.fillStyle = css('--paper'); ctx.fillRect(36, -15, 2, 2);                 // eye
+  ctx.restore();
+}
+
+function drawGame() {
+  const W = canvas.width, H = canvas.height, g = G.ground;
+  ctx.fillStyle = css('--panel'); ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = css('--tile');
+  for (const [x, y] of game.clouds ?? [[120, 70], [430, 110], [650, 55]]) {
+    ctx.beginPath(); ctx.ellipse(x, y, 46, 14, 0, 0, Math.PI * 2); ctx.ellipse(x + 24, y - 10, 26, 14, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  const falling = (game.y ?? g) > g;
+  if (falling) drawBison(G.px, game.y);
+  // ground, with the gaps cut out
+  ctx.fillStyle = css('--game-ground');
+  ctx.fillRect(0, g, W, H - g);
+  ctx.fillStyle = css('--accent'); ctx.fillRect(0, g, W, 4);
+  for (const it of game.items ?? []) if (it.type === 'gap') { ctx.fillStyle = css('--panel'); ctx.fillRect(it.x, g, it.w, H - g); }
+  for (const it of game.items ?? []) {
+    if (it.type === 'platform') {
+      ctx.fillStyle = css('--game-ground'); ctx.beginPath(); ctx.roundRect(it.x, it.y, it.w, 16, 4); ctx.fill();
+      ctx.fillStyle = css('--accent'); ctx.fillRect(it.x, it.y, it.w, 4);
+    } else if (it.type === 'rock') {
+      const { x, w, h } = it;
+      ctx.fillStyle = css('--ink'); ctx.beginPath();
+      ctx.moveTo(x, g + 2); ctx.lineTo(x + w * .08, g - h * .55); ctx.lineTo(x + w * .3, g - h); ctx.lineTo(x + w * .7, g - h * .92);
+      ctx.lineTo(x + w * .95, g - h * .5); ctx.lineTo(x + w, g + 2); ctx.closePath(); ctx.fill();
+    } else if (it.type === 'coin') {
+      ctx.fillStyle = '#E0A526'; ctx.beginPath(); ctx.arc(it.x, it.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#B07C10'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+  if (!falling) drawBison(G.px, game.y ?? g);
+  ctx.fillStyle = css('--ink'); ctx.font = '700 18px ' + css('--sans');
+  ctx.fillText(`${meters()} m`, 20, 34);
+  ctx.font = '600 14px ' + css('--sans'); ctx.fillStyle = css('--muted');
+  ctx.fillText(`${game.coins ?? 0} coins`, 20, 54);
+  if (game.state === 'running') return;
+  const over = game.state === 'over';
+  ctx.fillStyle = css('--paper'); ctx.globalAlpha = .94;
+  ctx.beginPath(); ctx.roundRect(W / 2 - 180, 150, 360, 100, 12); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = css('--ink'); ctx.textAlign = 'center'; ctx.font = '700 28px ' + css('--sans');
+  ctx.fillText(over ? `${game.cause} · ${meters()} m` : 'Prairie run', W / 2, 192);
+  ctx.font = '15px ' + css('--sans'); ctx.fillStyle = css('--muted');
+  ctx.fillText(over ? 'Click or press Space to run again' : 'Click or press Space to start', W / 2, 224);
+  ctx.textAlign = 'start';
+}
+
+function startGame(player) {
+  cancelAnimationFrame(game.raf);
+  resetRun(player);
+  gameHint();
+  game.raf = requestAnimationFrame(loop);
+}
+
+// Reset or a view change: drop a running round without scoring it
+function stopGame() { cancelAnimationFrame(game.raf); Object.assign(game, { state: 'ready', items: [], dist: 0, coins: 0, y: G.ground, clouds: undefined }); }
+
+function gameAction() {
+  if (game.state === 'running') jump();
+  else startGame(window.botPlaying ? 'CanvasGrid' : 'You');
+}
+function gameClick() { gameAction(); }
+addEventListener('keydown', e => {
+  if (view !== 'game' || !['Space', 'ArrowUp', 'KeyW'].includes(e.code) || e.target.closest?.('button, a, input')) return;
+  e.preventDefault();
+  if (!e.repeat) gameAction();
+});
+
+function draw() { view === 'map' ? drawMap() : view === 'game' ? drawGame() : drawDashboard(); }
+
+addEventListener('themechange', draw);
+document.fonts.ready.then(draw);
+draw();
+</script>
+<script type="module" src="demo-run.js"></script>
+</body>
+</html>

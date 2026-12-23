@@ -17,11 +17,12 @@
 
 import type { Page, Locator } from '@playwright/test';
 import { GridOverlay } from './GridOverlay.js';
-import { MouseInteractions } from './MouseInteractions.js';
+import { MouseInteractions, CellPosition, type CellPositionLike } from './MouseInteractions.js';
 import { TooltipDetector } from './TooltipDetector.js';
 import { ColorSampler } from './ColorSampler.js';
 import { GridScanner } from './GridScanner.js';
 
+export { CellPosition, type CellPositionLike };
 export type RGBA = [number, number, number, number];
 export type Grid = { cols: number; rows: number };
 
@@ -101,9 +102,9 @@ export class CanvasGrid {
         return this;
     }
 
-    /** Clicks the center of a cell */
-    async clickCell(col: number, row: number) {
-        await this.mouseInteractions.clickCell(col, row);
+    /** Clicks the center of a cell, or a corner or edge of it: 'top-left', 'bottom', ... */
+    async clickCell(col: number, row: number, position?: CellPositionLike) {
+        await this.mouseInteractions.clickCell(col, row, position);
     }
 
     /**
@@ -295,8 +296,7 @@ export class CanvasGrid {
 
     /** Detach the grid overlay from the canvas */
     async detach() {
-        const canvas = await this.canvas();
-        // Remove overlay by id
+        // Remove overlay by id (works even if the app already removed the canvas)
         await this.page.evaluate((overlayId) => {
             const overlay = document.getElementById(overlayId);
             if (overlay && overlay.parentNode) {

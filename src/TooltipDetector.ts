@@ -16,6 +16,23 @@
 
 import type { Page } from '@playwright/test';
 
+/**
+ * Selectors for elements that ARE tooltips. `[data-tooltip]` is deliberately absent: it marks the
+ * element that HAS a tooltip (a button, a link), which is always visible and caused false positives.
+ */
+export const DEFAULT_TOOLTIP_SELECTORS = [
+    '[role="tooltip"]',
+    '.tooltip',
+    '.hover-info',
+    '.chart-tooltip',
+    '.data-tooltip',
+    '.tippy-content',
+    '.d3-tip'
+];
+
+/** First VISIBLE match: libraries often keep hidden tooltip instances in the DOM */
+const visible = (selector: string) => `${selector} >> visible=true`;
+
 export class TooltipDetector {
     private page: Page;
 
@@ -42,16 +59,7 @@ export class TooltipDetector {
     }> {
         const {
             waitTime = 500,
-            tooltipSelectors = [
-                '[role="tooltip"]',
-                '.tooltip',
-                '.hover-info',
-                '.chart-tooltip',
-                '.data-tooltip',
-                '[data-tooltip]',
-                '.tippy-content',
-                '.d3-tip'
-            ],
+            tooltipSelectors = DEFAULT_TOOLTIP_SELECTORS,
             captureScreenshot = false
         } = options || {};
 
@@ -76,18 +84,13 @@ export class TooltipDetector {
         // Check for tooltips using various selectors
         for (const selector of tooltipSelectors) {
             try {
-                const tooltip = this.page.locator(selector);
-                const count = await tooltip.count();
-
-                if (count > 0) {
-                    const isVisible = await tooltip.first().isVisible();
-                    if (isVisible) {
-                        tooltipInfo.visible = true;
-                        tooltipInfo.selector = selector;
-                        tooltipInfo.text = await tooltip.first().textContent() || undefined;
-                        tooltipInfo.html = await tooltip.first().innerHTML() || undefined;
-                        break;
-                    }
+                const tooltip = this.page.locator(visible(selector)).first();
+                if (await tooltip.count() > 0) {
+                    tooltipInfo.visible = true;
+                    tooltipInfo.selector = selector;
+                    tooltipInfo.text = await tooltip.textContent() || undefined;
+                    tooltipInfo.html = await tooltip.innerHTML() || undefined;
+                    break;
                 }
             } catch (e) {
                 // Continue to next selector if this one fails
@@ -157,21 +160,12 @@ export class TooltipDetector {
     }> {
         const {
             timeout = 3000,
-            tooltipSelectors = [
-                '[role="tooltip"]',
-                '.tooltip',
-                '.hover-info',
-                '.chart-tooltip',
-                '.data-tooltip',
-                '[data-tooltip]',
-                '.tippy-content',
-                '.d3-tip'
-            ]
+            tooltipSelectors = DEFAULT_TOOLTIP_SELECTORS
         } = options || {};
 
         for (const selector of tooltipSelectors) {
             try {
-                const tooltip = this.page.locator(selector);
+                const tooltip = this.page.locator(visible(selector)).first();
                 await tooltip.waitFor({ state: 'visible', timeout: timeout / tooltipSelectors.length });
 
                 return {
@@ -197,16 +191,7 @@ export class TooltipDetector {
         html?: string;
         boundingBox?: any;
     }>> {
-        const selectors = tooltipSelectors || [
-            '[role="tooltip"]',
-            '.tooltip',
-            '.hover-info',
-            '.chart-tooltip',
-            '.data-tooltip',
-            '[data-tooltip]',
-            '.tippy-content',
-            '.d3-tip'
-        ];
+        const selectors = tooltipSelectors || DEFAULT_TOOLTIP_SELECTORS;
 
         const tooltips = [];
 

@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import { CellPosition, type CellPositionLike } from './MouseInteractions.cjs';
+export { CellPosition, type CellPositionLike };
 export type RGBA = [number, number, number, number];
 export type Grid = {
     cols: number;
@@ -24,8 +26,8 @@ export declare class CanvasGrid {
     private autoGridIfNeeded;
     attach(): Promise<this>;
     interactive(on: boolean): Promise<this>;
-    /** Clicks the center of a cell */
-    clickCell(col: number, row: number): Promise<void>;
+    /** Clicks the center of a cell, or a corner or edge of it: 'top-left', 'bottom', ... */
+    clickCell(col: number, row: number, position?: CellPositionLike): Promise<void>;
     /**
      * Hovers over the center of a cell using realistic mouse movement
      * Canvas elements often need more realistic mouse hover simulation
@@ -113,6 +115,7 @@ export declare class CanvasGrid {
             colorTestingDisabled?: boolean;
         }>;
         colorTestingDisabled: boolean;
+        failedCells: number;
         summary: {
             hasAnyTooltips: boolean;
             tooltipCells: Array<{
@@ -263,6 +266,7 @@ export declare class CanvasGrid {
             colorTestingDisabled?: boolean;
         }>;
         colorTestingDisabled: boolean;
+        failedCells: number;
         summary: {
             hasAnyTooltips: boolean;
             tooltipCells: Array<{

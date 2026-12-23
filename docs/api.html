@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API reference · CanvasGrid</title>
+<meta name="description" content="Every CanvasGrid method: setup, mouse interactions, clicking inside a cell, tooltips, scanning, text extraction, colors, overlay control, types and errors.">
+<link rel="canonical" href="https://bison-software.github.io/CanvasGrid/api.html">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Main"><a class="brand" href="./"><img src="icon.svg" alt="">CanvasGrid</a>
+<span class="links"><a href="./#features">Demo</a><a href="./#start">Get started</a><a href="api.html" aria-current="page">API</a></span><button class="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</nav>
+
+<div class="docs">
+<aside class="toc" aria-label="API contents">
+<input type="search" id="filter" placeholder="Filter methods…" aria-label="Filter methods">
+<h2>Setup</h2>
+<ul>
+<li><a href="#constructor">new CanvasGrid</a></li>
+<li><a href="#locator">locator</a></li>
+<li><a href="#nth">nth</a></li>
+<li><a href="#gridSize">gridSize</a></li>
+<li><a href="#attach">attach</a></li>
+<li><a href="#detach">detach</a></li>
+<li><a href="#grid">grid</a></li>
+</ul>
+<h2>Mouse</h2>
+<ul>
+<li><a href="#clickCell">clickCell</a></li>
+<li><a href="#hoverCell">hoverCell</a></li>
+<li><a href="#doubleClickCell">doubleClickCell</a></li>
+<li><a href="#rightClickCell">rightClickCell</a></li>
+<li><a href="#dragFromCellToCell">dragFromCellToCell</a></li>
+</ul>
+<h2>Tooltips</h2>
+<ul>
+<li><a href="#hoverCellAndCaptureTooltip">hoverCellAndCaptureTooltip</a></li>
+<li><a href="#waitForTooltip">waitForTooltip</a></li>
+<li><a href="#getVisibleTooltips">getVisibleTooltips</a></li>
+<li><a href="#selectors">Default selectors</a></li>
+</ul>
+<h2>Scanning</h2>
+<ul>
+<li><a href="#scanAllCellsForTooltips">scanAllCellsForTooltips</a></li>
+<li><a href="#hasAnyTooltips">hasAnyTooltips</a></li>
+<li><a href="#scanWithTextExtraction">scanWithTextExtraction</a></li>
+</ul>
+<h2>Text</h2>
+<ul>
+<li><a href="#extractCellText">extractCellText</a></li>
+<li><a href="#extractRowText">extractRowText</a></li>
+<li><a href="#extractColumnText">extractColumnText</a></li>
+<li><a href="#selectCellsAndExtractText">selectCellsAndExtractText</a></li>
+</ul>
+<h2>Color</h2>
+<ul>
+<li><a href="#sampleCell">sampleCell</a></li>
+<li><a href="#within">CanvasGrid.within</a></li>
+<li><a href="#hoverCellAndDetectCanvasTooltip">hoverCellAndDetectCanvasTooltip</a></li>
+</ul>
+<h2>Overlay</h2>
+<ul>
+<li><a href="#toggleOverlay">toggleOverlay</a></li>
+<li><a href="#interactive">interactive</a></li>
+<li><a href="#highlightCell">highlightCell</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="#types">Types</a></li>
+<li><a href="#errors">Errors</a></li>
+</ul>
+</aside>
+
+<main class="content">
+<h1>API reference</h1>
+<p class="lead">Everything is a method on <code>CanvasGrid</code>. Cells are addressed as <code>(col, row)</code>, counted from 0 at the top left. Every method measures the canvas when it runs, so cells follow the canvas if it moves or resizes.</p>
+<p>The examples use the <a href="demo.html">demo canvas</a>: a 4×3 sales dashboard, and a map of Sioux Falls, SD with its ZIP code areas from U.S. Census data and sample store numbers.</p>
+<pre><code>import { CanvasGrid, CellPosition, type RGBA, type Grid }
+  from '@bisonsoftware/canvas-grid-playwright';</code></pre>
+
+<section id="setup">
+<h2>Setup</h2>
+<p>Create a grid, point it at a canvas, optionally size it, then <code>attach()</code>. Setup methods return the grid, so they chain. Call <code>attach()</code> before any other method.</p>
+
+<div class="method" data-name="new CanvasGrid constructor">
+<h3 id="constructor">new CanvasGrid(page)<a class="anchor" href="#constructor" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>new CanvasGrid(page: Page)</code></pre>
+<p>Creates a grid for a Playwright <code>Page</code>. Nothing happens in the browser until <code>attach()</code>.</p>
+</div>
+
+<div class="method" data-name="locator">
+<h3 id="locator">locator(selector)<a class="anchor" href="#locator" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>locator(selector: string): this</code></pre>
+<p>Any Playwright selector that matches the canvas, such as <code>'canvas'</code>, <code>'#chart'</code> or <code>'[data-testid=board]'</code>. Required.</p>
+</div>
+
+<div class="method" data-name="nth">
+<h3 id="nth">nth(index)<a class="anchor" href="#nth" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>nth(index: number): this</code></pre>
+<p>Which match to use when the selector finds several canvases. Defaults to <code>0</code>, the first.</p>
+</div>
+
+<div class="method" data-name="gridSize">
+<h3 id="gridSize">gridSize(cols, rows)<a class="anchor" href="#gridSize" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>gridSize(cols?: number, rows?: number): this</code></pre>
+<p>Sets the grid. Both values must be given and non-zero, or the call is ignored. Call it before <code>attach()</code>.</p>
+<p>Without it, <code>attach()</code> picks a size from the canvas's larger side:</p>
+<table class="params">
+<thead><tr><th>Larger side</th><th>Grid</th></tr></thead>
+<tbody>
+<tr><td>under 400px</td><td>6 × 4</td></tr>
+<tr><td>400 to 899px</td><td>10 × 8</td></tr>
+<tr><td>900px and up</td><td>14 × 10</td></tr>
+</tbody>
+</table>
+<div class="callout">Match the grid to the app's own layout when it has one. A 4×3 dashboard is easiest to test with <code>gridSize(4, 3)</code>.</div>
+</div>
+
+<div class="method" data-name="attach">
+<h3 id="attach">attach()<a class="anchor" href="#attach" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>attach(): Promise&lt;this&gt;</code></pre>
+<p>Finds the canvas, settles the grid size and draws the overlay: a transparent layer with a <code>col,row</code> label in each cell. The overlay doesn't take mouse events, so the app behaves as before.</p>
+<p>The overlay goes inside the canvas's parent. If that parent is <code>position: static</code> it becomes <code>relative</code> so the overlay can line up; parents your CSS already positions are left alone. Calling <code>attach()</code> again replaces the overlay.</p>
+<pre><code>const grid = await new CanvasGrid(page).locator('#board').gridSize(4, 3).attach();</code></pre>
+<p class="src">Throws if <code>locator()</code> wasn't called or nothing matches. See <a href="#errors">Errors</a>.</p>
+</div>
+
+<div class="method" data-name="detach">
+<h3 id="detach">detach()<a class="anchor" href="#detach" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>detach(): Promise&lt;this&gt;</code></pre>
+<p>Removes the overlay, stops watching for resizes and restores the parent's original <code>position</code>. It's safe to call after the app has removed the canvas.</p>
+</div>
+
+<div class="method" data-name="grid">
+<h3 id="grid">grid<a class="anchor" href="#grid" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>get grid(): { cols: number; rows: number }</code></pre>
+<p>The grid in use. After <code>attach()</code> this includes the automatic size.</p>
+<pre><code>for (let col = 0; col &lt; grid.grid.cols; col++) await grid.hoverCell(col, 0);</code></pre>
+</div>
+</section>
+
+<section id="mouse">
+<h2>Mouse</h2>
+<p>All mouse methods aim at the center of a cell; <code>clickCell</code> can also aim at a corner or an edge. They don't check bounds: a cell outside the grid is outside the canvas.</p>
+
+<div class="method" data-name="clickCell CellPosition corner">
+<h3 id="clickCell">clickCell(col, row, position?)<a class="anchor" href="#clickCell" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>clickCell(col: number, row: number, position?: CellPosition | `${CellPosition}`): Promise&lt;void&gt;</code></pre>
+<p>Left-clicks the center of a cell. Pass a position to click another part of it instead. The cell is split into a 3×3 sub-grid and the click lands in the middle of the chosen part, at ⅙, ½ or ⅚ of the cell's width and height. That keeps it inside the cell and clear of the border.</p>
+<table class="params">
+<thead><tr><th></th><th>Left</th><th>Center</th><th>Right</th></tr></thead>
+<tbody>
+<tr><th>Top</th><td><code>'top-left'</code></td><td><code>'top'</code></td><td><code>'top-right'</code></td></tr>
+<tr><th>Middle</th><td><code>'left'</code></td><td><code>'center'</code></td><td><code>'right'</code></td></tr>
+<tr><th>Bottom</th><td><code>'bottom-left'</code></td><td><code>'bottom'</code></td><td><code>'bottom-right'</code></td></tr>
+</tbody>
+</table>
+<pre><code>await grid.clickCell(3, 2);                         // center
+await grid.clickCell(3, 2, 'top-right');            // autocompletes all nine
+await grid.clickCell(0, 1, CellPosition.BottomLeft); // or the enum, same value</code></pre>
+<picture>
+<source srcset="screenshots/corner-dark.png" media="(prefers-color-scheme: dark)">
+<img class="shot" src="screenshots/corner-light.png" width="620" height="546" alt="The nine positions inside one cell, marked with red dots" loading="lazy">
+</picture>
+<p class="src">If the target is smaller than a third of a cell, use a denser <code>gridSize</code>. An unknown position throws <code>unknown cell position "…"</code>.</p>
+</div>
+
+<div class="method" data-name="hoverCell">
+<h3 id="hoverCell">hoverCell(col, row, options?)<a class="anchor" href="#hoverCell" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>hoverCell(col: number, row: number, options?: {
+  moveSteps?: number;    // default 3
+  jitterAmount?: number; // default 2 (px)
+  dwellTime?: number;    // default 50 (ms)
+}): Promise&lt;void&gt;</code></pre>
+<p>Moves to the center of a cell the way a person would: in <code>moveSteps</code> steps from the last hovered point, then a small sideways jitter and back, then a pause of <code>dwellTime</code>. Many canvas apps only react to real <code>mousemove</code> events, and a single jump can miss them.</p>
+<table class="params">
+<thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>moveSteps</td><td>3</td><td>Intermediate moves on the way. 1 or less jumps straight there.</td></tr>
+<tr><td>jitterAmount</td><td>2</td><td>Pixels to nudge right and back. 0 turns it off.</td></tr>
+<tr><td>dwellTime</td><td>50</td><td>Milliseconds to stay before returning.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="method" data-name="doubleClickCell">
+<h3 id="doubleClickCell">doubleClickCell(col, row)<a class="anchor" href="#doubleClickCell" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>doubleClickCell(col: number, row: number): Promise&lt;void&gt;</code></pre>
+<p>Double-clicks the center of a cell.</p>
+</div>
+
+<div class="method" data-name="rightClickCell">
+<h3 id="rightClickCell">rightClickCell(col, row)<a class="anchor" href="#rightClickCell" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>rightClickCell(col: number, row: number): Promise&lt;void&gt;</code></pre>
+<p>Right-clicks the center of a cell, for context menus.</p>
+</div>
+
+<div class="method" data-name="dragFromCellToCell">
+<h3 id="dragFromCellToCell">dragFromCellToCell(fromCol, fromRow, toCol, toRow)<a class="anchor" href="#dragFromCellToCell" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>dragFromCellToCell(fromCol: number, fromRow: number, toCol: number, toRow: number): Promise&lt;void&gt;</code></pre>
+<p>Presses at the center of one cell, moves to the other in 5 steps and releases. Short pauses around each part let apps that animate drags keep up.</p>
+</div>
+</section>
+
+<section id="tooltips">
+<h2>Tooltips</h2>
+<p>These read tooltips the app puts in the DOM, which is how most charting libraries show values. Each one returns the <em>first visible</em> match, so hidden tooltip copies left in the page don't get in the way.</p>
+
+<div class="method" data-name="hoverCellAndCaptureTooltip">
+<h3 id="hoverCellAndCaptureTooltip">hoverCellAndCaptureTooltip(col, row, options?)<a class="anchor" href="#hoverCellAndCaptureTooltip" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>hoverCellAndCaptureTooltip(col: number, row: number, options?: {
+  waitTime?: number;          // default 500 (ms)
+  tooltipSelectors?: string[]; // default: see Default selectors
+  captureScreenshot?: boolean; // default false
+}): Promise&lt;{
+  visible: boolean;
+  text?: string;
+  html?: string;
+  selector?: string;   // which selector matched
+  screenshot?: string; // base64 PNG of the page, if asked for and a tooltip was found
+}&gt;</code></pre>
+<p>Hovers a cell, waits <code>waitTime</code>, then tries each selector in order and returns the first visible tooltip. <code>visible: false</code> means none appeared.</p>
+<pre><code>const tip = await grid.hoverCellAndCaptureTooltip(2, 1);
+expect(tip.visible).toBe(true);
+expect(tip.text).toContain('$55k');</code></pre>
+<picture>
+<source srcset="screenshots/tooltip-dark.png" media="(prefers-color-scheme: dark)">
+<img class="shot" src="screenshots/tooltip-light.png" width="1140" height="692" alt="A captured tooltip and the object returned for it" loading="lazy">
+</picture>
+</div>
+
+<div class="method" data-name="waitForTooltip">
+<h3 id="waitForTooltip">waitForTooltip(options?)<a class="anchor" href="#waitForTooltip" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>waitForTooltip(options?: {
+  timeout?: number;            // default 3000 (ms)
+  tooltipSelectors?: string[];
+}): Promise&lt;{ selector: string; text?: string; html?: string; boundingBox?: { x; y; width; height } | null }&gt;</code></pre>
+<p>Waits for a tooltip to become visible, without hovering first. Use it after your own interaction. The timeout is shared out evenly and the selectors are tried one after another, so put the one you expect first.</p>
+<p class="src">Throws <code>No tooltip found within …ms using selectors: …</code> if none appears.</p>
+</div>
+
+<div class="method" data-name="getVisibleTooltips">
+<h3 id="getVisibleTooltips">getVisibleTooltips(selectors?)<a class="anchor" href="#getVisibleTooltips" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>getVisibleTooltips(selectors?: string[]): Promise&lt;Array&lt;{
+  selector: string; index: number; text?: string; html?: string; boundingBox?: { x; y; width; height } | null
+}&gt;&gt;</code></pre>
+<p>Every visible tooltip on the page right now, without waiting. An element that matches two selectors appears once for each.</p>
+</div>
+
+<div class="method" data-name="default selectors data-tooltip">
+<h3 id="selectors">Default selectors<a class="anchor" href="#selectors" aria-label="Link to this section">#</a></h3>
+<pre><code>[role="tooltip"]  .tooltip  .hover-info  .chart-tooltip  .data-tooltip  .tippy-content  .d3-tip</code></pre>
+<p>Pass <code>tooltipSelectors</code> to use your own instead.</p>
+<div class="callout"><code>[data-tooltip]</code> is not a default. That attribute usually marks the element that <em>has</em> a tooltip, like <code>&lt;button data-tooltip="Save"&gt;</code>, which is always visible, so every check would report a tooltip. If your app does render tooltips with it, pass it explicitly.</div>
+</div>
+</section>
+
+<section id="scanning">
+<h2>Scanning</h2>
+<p>Scans hover many cells and use the default selectors. They're slow by nature, roughly <code>hoverDelay</code> plus about 100ms per cell, so prefer <code>hasAnyTooltips</code> when a yes or no is enough.</p>
+
+<div class="method" data-name="scanAllCellsForTooltips">
+<h3 id="scanAllCellsForTooltips">scanAllCellsForTooltips(options?)<a class="anchor" href="#scanAllCellsForTooltips" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>scanAllCellsForTooltips(options?: {
+  hoverDelay?: number; // default 200 (ms) after each hover
+  progressCallback?: (p: { current: number; total: number; cell: { col: number; row: number } }) =&gt; void;
+  detectionSensitivity?: number; // no effect while color detection is off
+  skipEmptyCells?: boolean;      // no effect while color detection is off
+}): Promise&lt;{
+  totalCells: number;
+  cellsWithTooltips: number;
+  failedCells: number;           // hovers that threw; non-zero means incomplete
+  colorTestingDisabled: boolean; // true for now
+  results: Array&lt;{ col: number; row: number; hasTooltip: boolean; tooltipText?: string }&gt;;
+  summary: {
+    hasAnyTooltips: boolean;
+    tooltipCells: Array&lt;{ col: number; row: number }&gt;;
+    domTooltips: number;   // cells whose tooltip had text
+    canvasTooltips: number; // 0 for now
+  };
+}&gt;</code></pre>
+<p>Hovers every cell, row by row, and records whether a tooltip showed and what it said. Moves the mouse away at the end.</p>
+<pre><code>const r = await grid.scanAllCellsForTooltips({
+  progressCallback: p =&gt; console.log(`${p.current}/${p.total}`),
+});
+expect(r.failedCells).toBe(0);
+expect(r.summary.tooltipCells).toContainEqual({ col: 3, row: 2 });</code></pre>
+<picture>
+<source srcset="screenshots/scan-dark.png" media="(prefers-color-scheme: dark)">
+<img class="shot" src="screenshots/scan-light.png" width="2452" height="1045" alt="Scan results for the demo dashboard" loading="lazy">
+</picture>
+<div class="callout">Always check <code>failedCells</code>. If the canvas disappears or the page closes mid-scan, those cells count as failed instead of showing up as "no tooltip".</div>
+</div>
+
+<div class="method" data-name="hasAnyTooltips">
+<h3 id="hasAnyTooltips">hasAnyTooltips(options?)<a class="anchor" href="#hasAnyTooltips" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>hasAnyTooltips(options?: {
+  maxCellsToCheck?: number; // default 20 (or the whole grid if smaller)
+  hoverDelay?: number;      // default 150 (ms)
+  detectionSensitivity?: number; // no effect while color detection is off
+}): Promise&lt;{ found: boolean; firstTooltipAt?: { col: number; row: number }; tooltipText?: string }&gt;</code></pre>
+<p>A quick check. Hovers up to <code>maxCellsToCheck</code> cells spread evenly across the grid, from the first row to the last, and stops at the first tooltip.</p>
+</div>
+
+<div class="method" data-name="scanWithTextExtraction">
+<h3 id="scanWithTextExtraction">scanWithTextExtraction(options?)<a class="anchor" href="#scanWithTextExtraction" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>scanWithTextExtraction(options?: { …same as scanAllCellsForTooltips; extractCanvasText?: boolean })</code></pre>
+<p>The same as <code>scanAllCellsForTooltips</code>, with the same result. <code>extractCanvasText</code> is accepted but has no effect.</p>
+</div>
+</section>
+
+<section id="text">
+<h2>Text</h2>
+<p>These collect tooltip text over an area. Each hovers its cells one by one with a 50ms pause between them, and accepts <code>hoverDelay</code> (default 300ms) and <code>tooltipSelectors</code>.</p>
+
+<div class="method" data-name="extractCellText">
+<h3 id="extractCellText">extractCellText(col, row, options?)<a class="anchor" href="#extractCellText" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>extractCellText(col: number, row: number, options?: { hoverDelay?: number; tooltipSelectors?: string[] }): Promise&lt;string | null&gt;</code></pre>
+<p>Tooltip text of one cell, or <code>null</code>.</p>
+</div>
+
+<div class="method" data-name="extractRowText">
+<h3 id="extractRowText">extractRowText(row, options?)<a class="anchor" href="#extractRowText" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>extractRowText(row: number, options?: { hoverDelay?; tooltipSelectors?; includeCoordinates?: boolean }): Promise&lt;{
+  row: number;
+  cellTexts: Array&lt;{ col: number; text?: string; source: 'tooltip' | 'none' }&gt;;
+  combinedText?: string; // all texts joined with " | "
+}&gt;</code></pre>
+<p>Every cell in a row, left to right. With <code>includeCoordinates</code>, each text starts with <code>(col,row): </code>.</p>
+</div>
+
+<div class="method" data-name="extractColumnText">
+<h3 id="extractColumnText">extractColumnText(col, options?)<a class="anchor" href="#extractColumnText" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>extractColumnText(col: number, options?: { hoverDelay?; tooltipSelectors?; includeCoordinates?: boolean }): Promise&lt;{
+  col: number;
+  cellTexts: Array&lt;{ row: number; text?: string; source: 'tooltip' | 'none' }&gt;;
+  combinedText?: string;
+}&gt;</code></pre>
+<p>Every cell in a column, top to bottom.</p>
+</div>
+
+<div class="method" data-name="selectCellsAndExtractText region">
+<h3 id="selectCellsAndExtractText">selectCellsAndExtractText(options)<a class="anchor" href="#selectCellsAndExtractText" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>selectCellsAndExtractText(options: {
+  startCol: number; startRow: number; endCol: number; endRow: number;
+  hoverDelay?: number; tooltipSelectors?: string[]; includeCoordinates?: boolean;
+}): Promise&lt;{
+  region: { startCol; startRow; endCol; endRow }; // after clamping
+  totalCells: number;
+  cellsWithText: number;
+  textContent: Array&lt;{ col; row; text?: string; html?: string; source: 'tooltip' | 'none' }&gt;;
+  combinedText?: string;
+}&gt;</code></pre>
+<p>Any rectangle of cells. Corners can be given in either order. The region is clamped to the grid; a region entirely outside it returns <code>totalCells: 0</code> and no cells.</p>
+<pre><code>const top = await grid.selectCellsAndExtractText({ startCol: 0, startRow: 0, endCol: 3, endRow: 0 });
+console.log(top.combinedText); // "North $42k this quarter | South $77k this quarter · Pinned | …"</code></pre>
+</div>
+</section>
+
+<section id="color">
+<h2>Color</h2>
+
+<div class="method" data-name="sampleCell RGBA">
+<h3 id="sampleCell">sampleCell(col, row)<a class="anchor" href="#sampleCell" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>sampleCell(col: number, row: number): Promise&lt;RGBA&gt;</code></pre>
+<p>The color at the center of a cell as <code>[r, g, b, a]</code>, each 0 to 255, averaged over a 3×3 block of canvas pixels. It reads 2D and WebGL canvases directly. If the canvas can't be read, for example because it shows a cross-origin image, it falls back to a screenshot of the cell.</p>
+<div class="callout">Experimental: a WebGL canvas that clears its buffer after drawing (no <code>preserveDrawingBuffer</code>) can read back blank, and a canvas the browser won't let scripts read falls back to a screenshot.</div>
+<pre><code>const color = await grid.sampleCell(1, 0);
+expect(CanvasGrid.within(color, [255, 251, 241, 255])).toBe(true); // the light tile background</code></pre>
+</div>
+
+<div class="method" data-name="within CanvasGrid.within">
+<h3 id="within">CanvasGrid.within(actual, expected, tol?)<a class="anchor" href="#within" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>static within(actual: RGBA, expected: RGBA, tol = 12): boolean</code></pre>
+<p><code>true</code> when every channel is within <code>tol</code> of the expected value. Anti-aliasing and color profiles shift pixels a little, so exact matches are rare.</p>
+</div>
+
+<div class="method" data-name="hoverCellAndDetectCanvasTooltip">
+<h3 id="hoverCellAndDetectCanvasTooltip">hoverCellAndDetectCanvasTooltip(col, row, options?)<a class="anchor" href="#hoverCellAndDetectCanvasTooltip" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>hoverCellAndDetectCanvasTooltip(col, row, options?: { waitTime?; sampleRegion?; compareWithBase? }):
+  Promise&lt;{ detected: false; changedPixels: []; colorTestingDisabled: true }&gt;</code></pre>
+<div class="callout">Switched off for now. It hovers the cell and waits, but doesn't look for color changes yet, so it always returns <code>detected: false</code>. Use <code>hoverCellAndCaptureTooltip</code> for DOM tooltips.</div>
+</div>
+</section>
+
+<section id="overlay">
+<h2>Overlay</h2>
+
+<div class="method" data-name="toggleOverlay">
+<h3 id="toggleOverlay">toggleOverlay(show)<a class="anchor" href="#toggleOverlay" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>toggleOverlay(show: boolean): Promise&lt;this&gt;</code></pre>
+<p>Shows or hides the grid lines and labels. Hidden, it still exists, and every method still works. Handy before visual snapshots.</p>
+</div>
+
+<div class="method" data-name="interactive">
+<h3 id="interactive">interactive(on)<a class="anchor" href="#interactive" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>interactive(on: boolean): Promise&lt;this&gt;</code></pre>
+<p>Lets the overlay receive mouse events.</p>
+<div class="callout">While it's on, the overlay sits on top and catches every click and hover, including those from <code>clickCell</code>, so the canvas no longer gets them. Leave it off for tests.</div>
+</div>
+
+<div class="method" data-name="highlightCell">
+<h3 id="highlightCell">highlightCell(col, row, options?)<a class="anchor" href="#highlightCell" aria-label="Link to this section">#</a></h3>
+<pre class="sig"><code>highlightCell(col: number, row: number, options?: {
+  color?: string;     // default '#00FF00'
+  duration?: number;  // default 2000 (ms)
+  thickness?: number; // default 8 (px)
+}): Promise&lt;this&gt;</code></pre>
+<p>Draws an animated dashed outline around a cell, then removes it after <code>duration</code>. It's for people: use it while debugging or recording a video. It's placed where the cell is when called and doesn't follow scrolling.</p>
+</div>
+</section>
+
+<section id="reference">
+<h2>Reference</h2>
+
+<div class="method" data-name="types RGBA Grid CellPosition">
+<h3 id="types">Types<a class="anchor" href="#types" aria-label="Link to this section">#</a></h3>
+<pre><code>type RGBA = [number, number, number, number]; // 0–255 each
+type Grid = { cols: number; rows: number };
+
+enum CellPosition {
+  TopLeft = 'top-left',       Top = 'top',       TopRight = 'top-right',
+  Left = 'left',              Center = 'center', Right = 'right',
+  BottomLeft = 'bottom-left', Bottom = 'bottom', BottomRight = 'bottom-right',
+}</code></pre>
+</div>
+
+<div class="method" data-name="errors troubleshooting">
+<h3 id="errors">Errors<a class="anchor" href="#errors" aria-label="Link to this section">#</a></h3>
+<table class="params">
+<thead><tr><th>Message</th><th>Cause and fix</th></tr></thead>
+<tbody>
+<tr><td>call .locator(selector) first</td><td><code>attach()</code> ran before <code>locator()</code>.</td></tr>
+<tr><td>no elements match "…" at index n</td><td>The selector found no canvas, or fewer than <code>nth</code> + 1. Wait for the app to draw first.</td></tr>
+<tr><td>Cannot read properties of undefined</td><td>A method ran before <code>attach()</code>. Attach first.</td></tr>
+<tr><td>no canvas bbox</td><td>The canvas isn't rendered (hidden, removed or zero-sized) when the method ran.</td></tr>
+<tr><td>unknown cell position "…"</td><td><code>clickCell</code> got a value that isn't a <code>CellPosition</code>.</td></tr>
+<tr><td>No tooltip found within …ms</td><td><code>waitForTooltip</code> saw no visible match. Check the selectors, or raise <code>timeout</code>.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<p class="note">Source on <a href="https://github.com/Bison-Software/CanvasGrid/tree/master/src">GitHub</a>. Found a mistake here? <a href="https://github.com/Bison-Software/CanvasGrid/issues">Open an issue</a>.</p>
+</main>
+</div>
+</div>
+
+<footer><div class="wrap">
+<div class="ext"><a class="btn" href="https://www.npmjs.com/package/@bisonsoftware/canvas-grid-playwright"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1.76 0C.79 0 0 .79 0 1.76v20.48C0 23.21.79 24 1.76 24h20.48c.97 0 1.76-.79 1.76-1.76V1.76C24 .79 23.21 0 22.24 0zM5.13 5.32l13.84.02-.01 13.84h-3.46l.01-10.39h-3.46l-.01 10.38H5.11z"/></svg>npm</a><a class="btn outline" href="https://github.com/Bison-Software/CanvasGrid"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57l-.02-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.43.37.82 1.1.82 2.22l-.01 3.29c0 .31.21.69.82.57A12 12 0 0 0 12 .3"/></svg>GitHub</a></div>
+Free software under the <a href="https://github.com/Bison-Software/CanvasGrid/blob/master/LICENSE">GPL-3.0-only</a>. © 2025-2026 <a href="https://bison.software">Bison Software LLC</a>.
+</div></footer>
+
+<script>
+// Filter the method list, and mark the section in view
+const filter = document.getElementById('filter');
+const methods = [...document.querySelectorAll('.method')];
+const links = new Map([...document.querySelectorAll('.toc li a')].map(a => [a.getAttribute('href').slice(1), a]));
+filter.addEventListener('input', () => {
+  const q = filter.value.trim().toLowerCase();
+  for (const m of methods) {
+    const id = m.querySelector('h3').id;
+    const hit = !q || id.toLowerCase().includes(q) || m.dataset.name.toLowerCase().includes(q);
+    m.classList.toggle('hidden', !hit);
+    links.get(id)?.parentElement.toggleAttribute('hidden', !hit);
+  }
+});
+const seen = new IntersectionObserver(entries => {
+  for (const e of entries) if (e.isIntersecting) {
+    links.forEach(a => a.classList.remove('active'));
+    links.get(e.target.id)?.classList.add('active');
+  }
+}, { rootMargin: '0px 0px -75% 0px' });
+methods.forEach(m => seen.observe(m.querySelector('h3')));
+</script>
+</body>
+</html>

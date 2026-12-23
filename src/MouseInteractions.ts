@@ -18,6 +18,35 @@ import type { Page, Locator } from '@playwright/test';
 
 export type Grid = { cols: number; rows: number };
 
+/** Point inside a cell: the center of one of its 3x3 sub-areas */
+export enum CellPosition {
+    TopLeft = 'top-left',
+    Top = 'top',
+    TopRight = 'top-right',
+    Left = 'left',
+    Center = 'center',
+    Right = 'right',
+    BottomLeft = 'bottom-left',
+    Bottom = 'bottom',
+    BottomRight = 'bottom-right',
+}
+
+/** A CellPosition, or its string value: CellPosition.TopLeft or 'top-left' */
+export type CellPositionLike = CellPosition | `${CellPosition}`;
+
+// Fractions of the cell size. 1/6 and 5/6 stay inside the cell, clear of the border.
+const POSITION_FRACTIONS: Record<CellPosition, [number, number]> = {
+    [CellPosition.TopLeft]: [1 / 6, 1 / 6],
+    [CellPosition.Top]: [0.5, 1 / 6],
+    [CellPosition.TopRight]: [5 / 6, 1 / 6],
+    [CellPosition.Left]: [1 / 6, 0.5],
+    [CellPosition.Center]: [0.5, 0.5],
+    [CellPosition.Right]: [5 / 6, 0.5],
+    [CellPosition.BottomLeft]: [1 / 6, 5 / 6],
+    [CellPosition.Bottom]: [0.5, 5 / 6],
+    [CellPosition.BottomRight]: [5 / 6, 5 / 6],
+};
+
 export class MouseInteractions {
     private page: Page;
     private canvas: Locator;
@@ -30,19 +59,22 @@ export class MouseInteractions {
     }
 
     /** Get the center coordinates of a grid cell in page pixels */
-    private async getCellCenter(col: number, row: number): Promise<{ x: number; y: number }> {
+    private async getCellCenter(col: number, row: number, position: CellPositionLike = CellPosition.Center): Promise<{ x: number; y: number }> {
+        const fractions = POSITION_FRACTIONS[position as CellPosition];
+        if (!fractions) throw new Error(`unknown cell position "${position}"`);
         const box = await this.canvas.boundingBox();
         if (!box) throw new Error('no canvas bbox');
 
-        const x = box.x + (box.width / this.grid.cols) * (col + 0.5);
-        const y = box.y + (box.height / this.grid.rows) * (row + 0.5);
+        const [fx, fy] = fractions;
+        const x = box.x + (box.width / this.grid.cols) * (col + fx);
+        const y = box.y + (box.height / this.grid.rows) * (row + fy);
 
         return { x, y };
     }
 
-    /** Clicks the center of a cell */
-    async clickCell(col: number, row: number): Promise<void> {
-        const { x, y } = await this.getCellCenter(col, row);
+    /** Clicks the center of a cell, or a corner or edge of it: 'top-left', 'bottom', ... */
+    async clickCell(col: number, row: number, position: CellPositionLike = CellPosition.Center): Promise<void> {
+        const { x, y } = await this.getCellCenter(col, row, position);
         await this.page.mouse.click(x, y);
     }
 
